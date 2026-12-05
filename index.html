@@ -233,6 +233,8 @@ a{color:inherit}
 .m-cards > *{pointer-events:auto}
 .m-arrow{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;font-size:16px;color:var(--text);transition:background-color .2s}
 .m-arrow:active{background:rgba(255,255,255,.12)}
+.m-arrow:disabled{opacity:.28}
+.mon-label span{display:inline-block}
 .m-dots{display:flex}
 .m-dot{width:28px;height:44px;display:grid;place-items:center}
 .m-dot::before{content:"";width:7px;height:7px;border-radius:50%;border:1px solid var(--text);box-sizing:border-box;transition:background-color .25s}
@@ -414,7 +416,7 @@ a{color:inherit}
 </div>
 
 <div class="cursor-label" id="cursor-label"></div>
-<div class="mon-label" id="mon-label" aria-live="polite"></div>
+<div class="mon-label" id="mon-label" aria-live="polite"><span id="mon-text"></span></div>
 <div class="m-cards" id="m-cards">
   <button type="button" class="m-arrow" id="m-prev" data-i18n-label="prevProject" aria-label="Previous project">&#x2190;</button>
   <div class="m-dots" id="m-dots"></div>
@@ -558,7 +560,9 @@ const CONFIG = {
   // ---- project cards ----
   cards: { aspect: 16 / 10, widthFrac: 0.27, gapFrac: 0.025, tiltDeg: 14, z: 0.3, shadowOpacity: 0.4,
     // mobile: one card at a time, ~82% of the viewport wide, the neighbour peeking at the edge
-    mobileWidthFrac: 0.82, mobileMaxH: 0.235, mobileY: -0.36, mobileStep: 1.045, switchDeg: 25, switchDur: 0.45,
+    mobileWidthFrac: 0.82, mobileMaxH: 0.235, mobileY: -0.36, mobileStep: 1.1, switchDeg: 18, switchDur: 0.6,
+    // finger-driven carousel: commit past 30% of the card width or 0.35 px/ms; 0.3x past the ends; release spring
+    swipe: { start: 6, tap: 5, dist: 0.3, vel: 0.35, edge: 0.3, minScale: 0.96, follow: 40, stiffness: 180, damping: 26, reducedDur: 0.25 },
     hover: { scale: 1.04, lift: 0.05, duration: 0.35 } },
 };
 
@@ -1190,6 +1194,21 @@ function setScreenContent(project) {
   screenState.mixTween = gsap.to(u.uMix, { value: 1, duration: state.reduced ? 0.2 : 0.4, ease: 'power2.out' });
 }
 
+/** Mobile carousel: the monitor mix follows the carousel position (no tween). */
+function screenBlend(pa, pb, f) {
+  if (f <= 0) { pb = pa; f = 1; }
+  const u = screenShader.uniforms;
+  const shown = (q) => (q && q._screenTex ? q : null);
+  const a = shown(pa), b = shown(pb);
+  screenState.mixTween?.kill(); screenState.mixTween = null;
+  u.uPrevIdle.value = a ? 0 : 1; if (a) u.uPrev.value = a._screenTex;
+  u.uCurIdle.value = b ? 0 : 1; if (b) u.uCur.value = b._screenTex;
+  u.uMix.value = f;
+  screenState.prevColor.copy(a ? a._screenAvg : idleScreenColor);
+  screenState.curColor.copy(b ? b._screenAvg : idleScreenColor);
+  screenState.prev = a;
+  screenState.current = pb;   // setScreenContent() treats current as what the mix heads to
+}
 /** What the monitor shows when nothing is hovered: the active card (mobile), else a project that auto-cycles every 5 s. */
 const screenAuto = { i: 0, call: null };
 function screenDefault() {
@@ -1822,6 +1841,7 @@ function setIntroState() {
   showIntroLogo();
   gsap.set(hintWrap, { autoAlpha: 1 });
   gsap.set([header, footer], { autoAlpha: 0, y: 0 });
+  stopCarousel();
   cards.forEach((c) => resetCardToScreen(c));
   hideProps();
   cancelReturn(); rot.yaw = 0; rot.vel = 0; rot.down = null; rot.dragging = false; setRotHover(false);
@@ -1888,15 +1908,11 @@ function showFinalState({ fade = true } = {}) {
 ===================================================================== */
 const cards = [];
 const cardMeshes = [];
-// Mobile carousel: one card at a time. lastDir decides on which side the other card waits (2 projects).
-const carousel = { index: 0, lastDir: -1, anim: false, swipe: null, suppressClick: 0 };
-/** Signed slot offset of card i relative to the active card (shortest way round; ties go against lastDir). */
-function slotOffset(i) {
-  const n = cards.length || PROJECTS.length;
-  let o = (((i - carousel.index) % n) + n) % n;
-  if (o > n / 2 || (o === n / 2 && carousel.lastDir > 0)) o -= n;
-  return o;
-}
+// One continuous position drives everything: carousel.pos (0..n-1, fractional while moving). Touch input and buttons
+// only set targets; driveCarousel() in the render loop writes card transforms, the monitor mix and the label.
+// index = the committed card (where pos is heading), shown = round(pos) (label / dots). No wrap-around.
+const carousel = { index: 0, shown: 0, pos: 0, vel: 0, mode: 'rest', anim: false, dragTarget: 0, springTo: 0, tween: null, tweenAt: 0, swipe: null, suppressClick: 0 };
+const carouselGeo = { center: null, z: 0, w: 0, step: 0, rotX: 0, cardPx: 1, stepPx: 1 };   // cached in computeLayout()
 const labelsEl = $('#labels');
 let layout = { w: 0.5, slots: [] };
 
@@ -2055,9 +2071,13 @@ function computeLayout() {
     w = b.x - a.x;
     const center = ndcOnPlaneZ(c, 0, cc.mobileY, z);
     for (let i = 0; i < n; i++) {
-      const o = slotOffset(i);
-      slots.push({ pos: new THREE.Vector3(center.x + o * w * cc.mobileStep, center.y, z - Math.abs(o) * 0.04), rotY: 0, rotX: -3 * DEG, off: o });
+      const o = i - carousel.index, ao = Math.min(Math.abs(o), 1);
+      slots.push({ pos: new THREE.Vector3(center.x + o * w * cc.mobileStep, center.y, z - Math.abs(o) * 0.04),
+        rotY: -Math.sign(o) * ao * cc.switchDeg * DEG, rotX: -3 * DEG, scale: 1 - (1 - cc.swipe.minScale) * ao });
     }
+    // cached for the loop and the touch handlers (no layout reads per frame)
+    Object.assign(carouselGeo, { center, z, w, step: w * cc.mobileStep, rotX: -3 * DEG, cardPx: wFrac * innerWidth, stepPx: wFrac * innerWidth * cc.mobileStep });
+    if (carousel.mode === 'rest') carousel.pos = carousel.index;
   }
   cards.forEach((card) => { card.w = w; });
   layoutProps();
@@ -2070,7 +2090,7 @@ function computeLayout() {
 function placeCard(c, slot) {
   c.group.position.copy(slot.pos);
   c.group.rotation.set(slot.rotX, slot.rotY, 0);
-  c.group.scale.setScalar(1);
+  c.group.scale.setScalar(slot.scale ?? 1);
 }
 
 function resetCardToScreen(c) {
@@ -2089,47 +2109,115 @@ function flyOutCards() {
     tl.to(c, { vis: 1, duration: 0.25, ease: 'power1.out' }, at);
     tl.to(c.group.position, { x: s.pos.x, y: s.pos.y, z: s.pos.z, duration: 1.05, ease: 'back.out(1.4)' }, at);
     tl.to(c.group.rotation, { x: s.rotX, y: s.rotY, duration: 1.1, ease: 'back.out(1.6)' }, at + 0.05);
-    tl.to(c.group.scale, { x: 1, y: 1, z: 1, duration: 0.95, ease: 'back.out(1.3)' }, at);
+    tl.to(c.group.scale, { x: s.scale ?? 1, y: s.scale ?? 1, z: s.scale ?? 1, duration: 0.95, ease: 'back.out(1.3)' }, at);
     tl.to(c, { float: 1, duration: 1.2, ease: 'power1.inOut' }, at + 0.8);
     tl.to(c, { labelVis: 1, duration: 0.5, ease: 'power2.out' }, at + 0.75);
   });
   return tl;
 }
 
-/** Mobile: active card slides + turns out (+-25 deg), the next one slides in from the other side. */
-function switchCard(dir, to) {
-  const n = cards.length;
-  if (!state.mobile || state.stage !== 3 || state.busy || carousel.anim || n < 2 || !interactive()) return;
-  const from = carousel.index;
-  if (to === undefined) to = (from + dir + n) % n;
-  if (to === from) return;
+/* ---------- mobile carousel driver ---------- */
+function setCarMode(m) { carousel.mode = m; carousel.anim = m !== 'rest'; }
+function rubber(p) { const last = cards.length - 1, k = CONFIG.cards.swipe.edge; return p < 0 ? p * k : p > last ? last + (p - last) * k : p; }
+function canSwitch() { return state.mobile && state.stage === 3 && !state.busy && cards.length > 1 && interactive(); }
+/** Grab the cards from whatever was moving them (fly-out, a previous tween). */
+function takeCards() {
+  carousel.tween?.kill(); carousel.tween = null;
+  cards.forEach((c) => gsap.killTweensOf([c.group.position, c.group.rotation, c.group.scale]));
+}
+function commitIndex(to) {
+  if (to === carousel.index) return;
   carousel.index = to;
-  carousel.lastDir = dir;
-  carousel.anim = true;
   layout = computeLayout();
-  const cc = CONFIG.cards, D = state.reduced ? 0.01 : cc.switchDur, ease = 'power3.inOut';
-  const out = cards[from], inn = cards[to], step = layout.w * cc.mobileStep, A = cc.switchDeg * DEG;
-  const center = layout.slots[to].pos;
   setHovered(null);
-  const tl = gsap.timeline({ onComplete: () => {
-    carousel.anim = false;
-    // everyone else settles into the waiting slots (the card that just left glides back to peek)
-    cards.forEach((c, i) => {
-      if (i === to) return;
-      const sl = layout.slots[i];
-      gsap.to(c.group.position, { x: sl.pos.x, y: sl.pos.y, z: sl.pos.z, duration: state.reduced ? 0.01 : 0.35, ease: 'power2.out' });
-      gsap.to(c.group.rotation, { x: sl.rotX, y: sl.rotY, duration: state.reduced ? 0.01 : 0.35, ease: 'power2.out' });
-    });
-  } });
-  gsap.killTweensOf([out.group.position, out.group.rotation, inn.group.position, inn.group.rotation]);
-  tl.to(out.group.position, { x: center.x - dir * step * 1.25, duration: D, ease }, 0);
-  tl.to(out.group.rotation, { y: dir * A, duration: D, ease }, 0);
-  tl.fromTo(inn.group.position, { x: center.x + dir * step * 1.1 }, { x: center.x, y: center.y, z: center.z, duration: D, ease }, 0);
-  tl.fromTo(inn.group.rotation, { y: -dir * A }, { x: layout.slots[to].rotX, y: 0, duration: D, ease }, 0);
-  tl.fromTo(inn, { labelVis: 0 }, { labelVis: 1, duration: D, ease: 'power2.out' }, D * 0.4);
-  showScreenDefault();
   updateMobileNav();
+}
+/** Buttons, dots, a tap on the peeking card: same path as a drag, 0.6 s power3.inOut, retargets after 150 ms. */
+function goToCard(to) {
+  if (!canSwitch()) return;
+  to = Math.max(0, Math.min(cards.length - 1, to));
+  const now = performance.now();
+  if (carousel.mode === 'tween' && now - carousel.tweenAt < 150) return;
+  if (to === carousel.index && (carousel.mode === 'rest' || carousel.mode === 'tween')) return;
+  startCarTween(to);
+  carousel.tweenAt = now;
+}
+function startCarTween(to) {
+  takeCards();
+  setCarMode('tween');   // before commitIndex: computeLayout() snaps pos only at rest
+  commitIndex(to);
+  const red = state.reduced, cc = CONFIG.cards;
+  carousel.vel = 0;
+  carousel.tween = gsap.to(carousel, {
+    pos: to, duration: red ? cc.swipe.reducedDur : cc.switchDur, ease: red ? 'none' : 'power3.inOut', overwrite: 'auto',
+    onComplete: carRest,
+  });
   markActive();
+}
+/** Release: spring from the current position and velocity (units/s) to the committed card. */
+function startCarSpring(to, vel) {
+  if (state.reduced) { startCarTween(to); return; }
+  takeCards();
+  setCarMode('spring');
+  commitIndex(to);
+  carousel.springTo = to;
+  carousel.vel = vel;
+  markActive();
+}
+function carRest() {
+  carousel.tween = null;
+  carousel.pos = carousel.index;
+  carousel.vel = 0;
+  applyCarousel();
+  setCarMode('rest');
+}
+function stopCarousel() {   // intro replay / layout switch
+  takeCards();
+  setCarMode('rest');
+  carousel.pos = carousel.index; carousel.vel = 0; carousel.swipe = null;
+  cards.forEach((c) => { c.carAlpha = 1; });
+}
+function driveCarousel(dt) {
+  const S = CONFIG.cards.swipe;
+  if (carousel.mode === 'drag') {
+    if (!state.reduced) carousel.pos += (carousel.dragTarget - carousel.pos) * (1 - Math.exp(-dt * S.follow));
+  } else if (carousel.mode === 'spring') {
+    const T = carousel.springTo, h = dt / 4;
+    for (let k = 0; k < 4; k++) {   // semi-implicit Euler, 4 substeps
+      carousel.vel += (-S.stiffness * (carousel.pos - T) - S.damping * carousel.vel) * h;
+      carousel.pos += carousel.vel * h;
+    }
+    if (Math.abs(carousel.pos - T) < 5e-4 && Math.abs(carousel.vel) < 5e-3) { carRest(); return; }
+  }
+  applyCarousel();
+}
+/** Card transforms, monitor mix, label and dots from carousel.pos. */
+function applyCarousel() {
+  const G = carouselGeo, cc = CONFIG.cards;
+  if (!G.center) return;
+  const A = cc.switchDeg * DEG, pos = carousel.pos, red = state.reduced;
+  cards.forEach((c, i) => {
+    const o = i - pos, ao = Math.min(Math.abs(o), 1), g = c.group;
+    if (red) {   // crossfade in place: the two cards involved sit on the centre slot, alpha by distance
+      const near = Math.abs(o) < 1;
+      g.position.set(G.center.x + (near ? 0 : o * G.step), G.center.y, G.z - ao * 0.04);
+      g.rotation.set(G.rotX, 0, 0);
+      g.scale.setScalar(1);
+      c.carAlpha = near ? 1 - ao : 1;
+    } else {
+      g.position.set(G.center.x + o * G.step, G.center.y, G.z - Math.abs(o) * 0.04);
+      g.rotation.set(G.rotX, -Math.sign(o) * ao * A, 0);
+      g.scale.setScalar(1 - (1 - cc.swipe.minScale) * ao);
+      c.carAlpha = 1;
+    }
+  });
+  const last = cards.length - 1, p = Math.max(0, Math.min(last, pos));
+  const shown = Math.round(p);
+  if (shown !== carousel.shown) { const d = Math.sign(shown - carousel.shown); carousel.shown = shown; updateMobileNav(d); }
+  if (state.stage === 3 && !state.modalProject) {
+    const a = Math.min(Math.floor(p), Math.max(last - 1, 0));
+    screenBlend(PROJECTS[a], PROJECTS[Math.min(a + 1, last)], p - a);
+  }
 }
 
 function updateCards(dt, time) {
@@ -2144,9 +2232,10 @@ function updateCards(dt, time) {
     c.inner.scale.setScalar(c.w * (1 + (H.scale - 1) * h));
     c.mat.uniforms.uHover.value = h;
     c.shMat.uniforms.uHover.value = h;
-    c.mat.uniforms.uOpacity.value = c.vis;
-    c.shMat.uniforms.uOpacity.value = c.vis;
-    c.group.visible = c.vis > 0.001;
+    const op = c.vis * (state.mobile ? c.carAlpha ?? 1 : 1);
+    c.mat.uniforms.uOpacity.value = op;
+    c.shMat.uniforms.uOpacity.value = op;
+    c.group.visible = op > 0.001;
     c.label.classList.toggle('is-hover', state.hovered === c);
   });
 }
@@ -2160,7 +2249,7 @@ function updateLabels() {
   const horizonY = (-_v.set(0, M.floorY + R * (1 - Math.SQRT1_2), CONFIG.cyc.bendZ - R * Math.SQRT1_2).project(camera).y * 0.5 + 0.5) * h;
   let navY = -1;
   cards.forEach((c) => {
-    const lv = state.mobile && c.index !== carousel.index ? 0 : c.labelVis;
+    const lv = state.mobile ? c.labelVis * Math.max(0, Math.min(1, 1 - Math.abs(c.index - carousel.pos) * 2.5)) : c.labelVis;
     if (lv < 0.001) { c.label.style.opacity = 0; c.label.style.pointerEvents = 'none'; return; }
     c.mesh.updateWorldMatrix(true, false);
     _v.set(0, -halfH - 0.04, 0).applyMatrix4(c.mesh.matrixWorld).project(camera);
@@ -2172,7 +2261,7 @@ function updateLabels() {
     if (state.mobile && c.index === carousel.index && layout.slots[c.index]) {
       const sl = layout.slots[c.index].pos;
       _v.set(sl.x, sl.y - layout.w / CONFIG.cards.aspect / 2 - 0.04, sl.z).project(camera);
-      navY = (-_v.y * 0.5 + 0.5) * h + c.label.offsetHeight + 2;
+      navY = (-_v.y * 0.5 + 0.5) * h + (c.labelH ||= c.label.offsetHeight) + 2;
     }
   });
   updateMobileOverlays(navY);
@@ -2186,20 +2275,32 @@ function buildMobileNav() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'm-dot';
-    b.addEventListener('click', () => { if (i !== carousel.index) switchCard(i > carousel.index ? 1 : -1, i); });
+    b.addEventListener('click', () => goToCard(i));
     return b;
   }));
-  $('#m-prev').addEventListener('click', () => switchCard(-1));
-  $('#m-next').addEventListener('click', () => switchCard(1));
+  $('#m-prev').addEventListener('click', () => goToCard(carousel.index - 1));
+  $('#m-next').addEventListener('click', () => goToCard(carousel.index + 1));
   updateMobileNav();
 }
-function updateMobileNav() {
+const monText = $('#mon-text');
+let monSlide = null;
+/** slide: +1 / -1 = label text changes with a quick vertical slide (0.25 s), 0 = immediately. */
+function updateMobileNav(slide = 0) {
+  const k = carousel.shown;
   [...mDots.children].forEach((b, i) => {
-    b.setAttribute('aria-current', String(i === carousel.index));
+    b.setAttribute('aria-current', String(i === k));
     b.setAttribute('aria-label', `${t('project')} ${i + 1}: ${PROJECTS[i].title}`);
   });
-  const p = PROJECTS[carousel.index];
-  monLabel.textContent = p ? `${pad2(carousel.index + 1)} / ${pad2(PROJECTS.length)} — ${p.title.toUpperCase()}` : '';
+  $('#m-prev').disabled = carousel.index <= 0;
+  $('#m-next').disabled = carousel.index >= PROJECTS.length - 1;
+  const p = PROJECTS[k];
+  const txt = p ? `${pad2(k + 1)} / ${pad2(PROJECTS.length)} — ${p.title.toUpperCase()}` : '';
+  monSlide?.kill();
+  if (!slide || state.reduced) { gsap.set(monText, { yPercent: 0, autoAlpha: 1 }); monText.textContent = txt; return; }
+  monSlide = gsap.timeline()
+    .to(monText, { yPercent: -70 * slide, autoAlpha: 0, duration: 0.1, ease: 'power2.in' })
+    .call(() => { monText.textContent = txt; })
+    .fromTo(monText, { yPercent: 70 * slide }, { yPercent: 0, autoAlpha: 1, duration: 0.15, ease: 'power2.out' });
 }
 function updateMobileOverlays(navY) {
   const on = state.mobile && state.stage === 3 && !state.modalProject && cards.length > 0;
@@ -2574,7 +2675,8 @@ const SWIPE = { threshold: 40, velocity: 0.45, tap: 5 };   // px, px/ms, px
 canvas.addEventListener('pointerdown', (e) => {
   if (!interactive() || (e.pointerType === 'mouse' && e.button !== 0)) return;
   if (inCardBand(e.clientY)) {                                                  // card area: swipe / tap, never the podium
-    carousel.swipe = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: 0 };
+    const t = performance.now();
+    carousel.swipe = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: t, moved: 0, dragging: false, xs: e.clientX, startPos: carousel.pos, samples: [[e.clientX, t]] };
     carousel.suppressClick = 0;
     return;
   }
@@ -2585,7 +2687,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointermove', (e) => {
   const sw = carousel.swipe;
-  if (sw && e.pointerId === sw.id) { sw.moved = Math.max(sw.moved, Math.hypot(e.clientX - sw.x0, e.clientY - sw.y0)); return; }
+  if (sw && e.pointerId === sw.id) { moveSwipe(sw, e); return; }
   const d = rot.down;
   if (!d || e.pointerId !== d.id) return;
   if (!rot.dragging) {
@@ -2602,21 +2704,51 @@ canvas.addEventListener('pointermove', (e) => {
   rot.vel = (dx * ROT.perPx) / Math.max((now - d.t) / 16.67, 0.5);              // rad per 60 Hz frame
   d.x = e.clientX; d.t = now;
 });
+/** Touch only sets targets: the loop moves the cards (driveCarousel). */
+function moveSwipe(sw, e) {
+  const S = CONFIG.cards.swipe, t = performance.now(), dx = e.clientX - sw.x0;
+  sw.moved = Math.max(sw.moved, Math.hypot(dx, e.clientY - sw.y0));
+  sw.samples.push([e.clientX, t]);
+  while (sw.samples.length > 2 && t - sw.samples[0][1] > 100) sw.samples.shift();
+  if (!sw.dragging) {
+    if (Math.abs(dx) < S.start || Math.abs(dx) < Math.abs(e.clientY - sw.y0) || !canSwitch()) return;
+    sw.dragging = true;
+    sw.xs = e.clientX;                                                          // start from here: no jump
+    takeCards();
+    sw.startPos = carousel.pos;
+    carousel.dragTarget = carousel.pos;
+    carousel.vel = 0;
+    setCarMode('drag');
+  }
+  carousel.dragTarget = rubber(sw.startPos - (e.clientX - sw.xs) / carouselGeo.stepPx);
+}
 function endSwipe(e) {
   const sw = carousel.swipe;
   if (!sw || e.pointerId !== sw.id) return false;
   carousel.swipe = null;
-  const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0, v = dx / Math.max(performance.now() - sw.t0, 1);
-  const moved = Math.max(sw.moved, Math.hypot(dx, dy));
-  if (e.type === 'pointercancel') return true;
-  if (moved <= SWIPE.tap) {
-    // a tap. Handled here rather than in 'click': after a touch drag, browsers do not always synthesize the click
-    if (e.pointerType !== 'mouse') { carousel.suppressClick = performance.now() + 700; cardTap(e.clientX, e.clientY); }
+  const moved = Math.max(sw.moved, Math.hypot(e.clientX - sw.x0, e.clientY - sw.y0));
+  if (!sw.dragging) {
+    if (e.type === 'pointercancel') return true;
+    if (moved <= CONFIG.cards.swipe.tap) {
+      // a tap. Handled here rather than in 'click': after a touch drag, browsers do not always synthesize the click
+      if (e.pointerType !== 'mouse') { carousel.suppressClick = performance.now() + 700; cardTap(e.clientX, e.clientY); }
+    } else carousel.suppressClick = performance.now() + 400;                    // vertical / short drag: never a tap
     return true;
   }
   carousel.suppressClick = performance.now() + 400;                             // any drag: never a tap (expires: touch drags may fire no click)
-  const horizontal = Math.abs(dx) > Math.abs(dy);
-  if (horizontal && (Math.abs(dx) >= SWIPE.threshold || (Math.abs(v) >= SWIPE.velocity && Math.abs(dx) > 12))) switchCard(dx < 0 ? 1 : -1);
+  const S = CONFIG.cards.swipe, last = cards.length - 1;
+  // release velocity from the last ~100 ms (px/ms, + = finger to the right)
+  const s0 = sw.samples[0], t = performance.now();
+  const v = sw.samples.length > 1 && t - s0[1] > 0 ? (e.clientX - s0[0]) / (t - s0[1]) : 0;
+  const rawPos = sw.startPos - (e.clientX - sw.xs) / carouselGeo.stepPx;        // un-rubbered finger position
+  const distPx = (carousel.index - rawPos) * carouselGeo.stepPx;                // + = dragged right of the committed card
+  let dir = 0;
+  if (e.type !== 'pointercancel') {
+    if (Math.abs(v) > S.vel) dir = v < 0 ? 1 : -1;
+    else if (Math.abs(distPx) > S.dist * carouselGeo.cardPx) dir = distPx < 0 ? 1 : -1;
+  }
+  const to = Math.max(0, Math.min(last, carousel.index + dir));
+  startCarSpring(to, Math.max(-12, Math.min(12, (-v * 1000) / carouselGeo.stepPx)));
   return true;
 }
 function endDrag(e) {
@@ -3099,7 +3231,7 @@ function cardTap(x, y) {
   if (!interactive()) return;
   const c = pickCard(x, y);
   if (!c) return;
-  if (state.mobile && c.index !== carousel.index) { switchCard(slotOffset(c.index) > 0 ? 1 : -1, c.index); return; }   // tap on the peeking card
+  if (state.mobile && c.index !== carousel.index) { goToCard(c.index); return; }   // tap on the peeking card
   openProject(c.project.slug);
 }
 
@@ -3225,6 +3357,7 @@ function tick(now = performance.now()) {
   applyCamera(dt);
   updateBokeh();
   updateHover();
+  if (state.mobile && carousel.mode !== 'rest') driveCarousel(dt);
   updateCards(dt, elapsed);
   updateProps(dt, elapsed);
   updateBackdrop();
@@ -3270,6 +3403,8 @@ function onResize() {
   applyQuality();
   if (state.stage === 0 || state.busy) return;
   if (state.stage === 1) { Object.assign(cam, pose('intro')); centerLogoPose(); }
+  cards.forEach((c) => { c.labelH = 0; });
+  if (wasMobile !== state.mobile) stopCarousel();
   if (state.stage === 3) {
     Object.assign(cam, pose('final'));
     layout = computeLayout();
@@ -3448,7 +3583,7 @@ async function boot() {
   setupVideo().catch(() => {});
   info(LITE ? `Quality: LITE (direct render, native MSAA, no shadow maps / post), DPR ${DPR}, dust ${CONFIG.lite.dust}.` : `Quality: MSAA x${msaaSamples()}, SMAA ${fx.smaa ? 'on' : 'off'}, AO ${fx.ao ? 'on' : 'off'}, DOF ${fx.bokeh ? 'on' : 'off'}, reflection ${fx.reflection ? 'on' : 'off'}, DPR ${DPR}${IS_FIREFOX ? ' (Firefox cap 1.5)' : ''}.`);
   info(`Mode: layout ${state.mobile ? 'MOBILE' : 'desktop'}, pipeline ${LITE ? 'LITE' : 'full'}.`);
-  if (DEBUG) window.__pf = { THREE, scene, camera, renderer, composer, aoPass, bokehPass, smaaPass, fx, cam, props, dust, key, perf, CONFIG, state, cards, M, fallbacks, pose,
+  if (DEBUG) window.__pf = { screenShader, THREE, scene, camera, renderer, composer, aoPass, bokehPass, smaaPass, fx, cam, props, dust, key, perf, CONFIG, state, cards, M, fallbacks, pose,
     logo, logoR, logoScene, logoCam, echoExpand, echoCollapse, renderLogo, cyc, cycUniforms, mirror, rot, pedestal, monitor, LITE, liteDPR, act, carousel, setScreenContent, screenState, setDPR };
 
   progress.done = true;
