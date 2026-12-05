@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "portfolio",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:/Users/leola/AppData/Local/Temp/claude/s/040284528599/scratchpad/serve.mjs", "C:/Users/leola/Documents/portfolio-3d", "5173"],
+      "port": 5173
+    }
+  ]
+}

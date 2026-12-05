@@ -1,0 +1,11 @@
+# root-level working files only (leading slash), assets/*.glb must deploy
+*.blend
+*.blend1
+/scene.glb
+/logo.glb
+/logo-lee.glb
+/logo-lee-echo.glb
+.claude
+qa
+tools
+scripts

@@ -1,0 +1,3079 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>performance.mark('html-start');if(/firefox/i.test(navigator.userAgent))document.documentElement.classList.add('ff')</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LEO.DSG | Web design &amp; digital studio portfolio</title>
+<meta name="description" content="Portfolio of LEO.DSG, a Prague based designer crafting websites, e-commerce and brand experiences. Selected work: LAVREE Studio, Ollline.design.">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LEO.DSG | Portfolio">
+<meta property="og:description" content="Websites, e-commerce and brand experiences from Prague.">
+<meta name="twitter:card" content="summary_large_image">
+<!-- import map first: it must be registered before any module (or modulepreload) is fetched -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js?v=512c8b83",
+    "three-addons": "./vendor/three-addons.js?v=0a0bfe96"
+  }
+}
+</script>
+<!-- Stage 1 critical path, fetched in parallel with the HTML parse. Same-origin only (no CDN round-trips).
+     Versioned URLs (?v=content hash) are served with an immutable 1-year cache, see vercel.json. -->
+<link rel="modulepreload" href="vendor/three.module.min.js?v=512c8b83">
+<link rel="modulepreload" href="vendor/three-addons.js?v=0a0bfe96">
+<link rel="preload" href="assets/scene.glb?v=e7e320ca" as="fetch" crossorigin>
+<link rel="preload" href="assets/logo-lee-echo.glb?v=2398dc4e" as="fetch" crossorigin>
+<link rel="preload" href="vendor/draco-r170/draco_wasm_wrapper.js" as="fetch" crossorigin>
+<link rel="preload" href="vendor/draco-r170/draco_decoder.wasm" as="fetch" crossorigin>
+<link rel="preload" href="vendor/fonts/michroma-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/fonts/plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+
+<style>
+/* =====================================================================
+   FONTS (self-hosted woff2, SIL OFL; latin + latin-ext for Czech)
+===================================================================== */
+@font-face{font-family:'Michroma';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/michroma-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Michroma';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/michroma-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/plex-mono-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/plex-mono-400-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(vendor/fonts/plex-mono-500-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(vendor/fonts/plex-mono-500-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Inter Tight';font-style:normal;font-weight:400 600;font-display:swap;src:url(vendor/fonts/inter-tight-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Inter Tight';font-style:normal;font-weight:400 600;font-display:swap;src:url(vendor/fonts/inter-tight-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+
+/* =====================================================================
+   THEME (UI only; 3D colors live in CONFIG.palette in the script)
+===================================================================== */
+:root{
+  --text:#f2f2f2;
+  --text-dim:rgba(255,255,255,.5);
+  --bg:#000;
+  --ink:#0b0b0d;
+  --pad:clamp(16px, 2.4vw, 34px);
+  --hdr-top:clamp(16px, 2.2vw, 28px);
+  --logo-docked-w:96px;
+  --logo-ratio:.16;
+  --ui:'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --display:'Michroma', 'Arial Black', sans-serif;
+  --body:'Inter Tight', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ease-out:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}
+body{color:var(--text);font-family:var(--ui);font-size:12px;letter-spacing:.04em;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;letter-spacing:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:4px}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ---------- layers ---------- */
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1;touch-action:pan-y}   /* pan-y: horizontal swipes reach the podium drag */
+#gl.is-hover{cursor:pointer}
+#gl.is-grab{cursor:grab}
+#gl.is-grabbing{cursor:grabbing}
+.rot-hint{position:fixed;left:0;top:0;z-index:7;pointer-events:none;font-size:10px;letter-spacing:.32em;text-transform:uppercase;
+  color:var(--text);opacity:0;white-space:nowrap;transition:opacity .4s}
+.rot-hint.on{opacity:.75}
+.veil{position:fixed;inset:0;z-index:2;pointer-events:none;background:rgba(0,0,0,.28);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+/* Firefox re-composites backdrop-filter over the live WebGL canvas every frame (measured: 85-90 ms frames while the
+   veil fades). There the veil only darkens; the intro depth of field still softens the scene. */
+.ff .veil{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.34)}
+.labels{position:fixed;inset:0;z-index:3;pointer-events:none}
+/* bottom corners sit on the black floor (strong); the top edge is the white wall (barely touched) */
+.vignette{position:fixed;inset:0;z-index:7;pointer-events:none;background:
+  radial-gradient(70% 55% at 0% 100%, rgba(0,0,0,.6) 0%, transparent 70%),
+  radial-gradient(70% 55% at 100% 100%, rgba(0,0,0,.6) 0%, transparent 70%),
+  radial-gradient(140% 110% at 50% 40%, transparent 60%, rgba(0,0,0,.18) 100%)}
+.grain{position:fixed;inset:-50%;z-index:45;pointer-events:none;opacity:.07;mix-blend-mode:screen;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 1s steps(6) infinite}
+@keyframes grain{
+  0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}
+  60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+
+/* ---------- loader / curtain ---------- */
+.loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(60% 50% at 50% 60%, #161616 0%, #000 70%)}
+.loader-count{font-family:var(--display);font-size:clamp(28px,5vw,56px);letter-spacing:.06em;font-variant-numeric:tabular-nums}
+
+/* ---------- 3D logo (own transparent canvas above the veil, so the intro blur never touches it) ---------- */
+#logo-gl{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;display:block}
+#logo-gl[hidden]{display:none}
+.logo-hit{position:fixed;left:0;top:0;z-index:9;display:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.logo-hit.on{display:block}
+
+/* ---------- hint ---------- */
+.hint-wrap{position:fixed;left:0;right:0;bottom:calc(var(--pad) + 6px + env(safe-area-inset-bottom));z-index:8;text-align:center;pointer-events:none}
+.hint{margin:0;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--text);animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:.9}}
+
+/* ---------- header / footer ---------- */
+.site-header,.site-footer{position:fixed;left:0;right:0;z-index:8;display:flex;align-items:center;justify-content:space-between;
+  padding:0 var(--pad);visibility:hidden;opacity:0;text-transform:uppercase}
+/* the header sits over the white back wall -> dark ink; the footer sits over the black floor -> light */
+.site-header{top:var(--hdr-top);color:var(--ink)}
+.site-footer{bottom:calc(var(--pad) - 4px + env(safe-area-inset-bottom));color:var(--text-dim)}
+.hdr-left{display:flex;align-items:center;gap:22px}
+.brand-slot{display:block;width:var(--logo-docked-w);height:calc(var(--logo-docked-w) * var(--logo-ratio))}
+.brand-slot img{display:block;width:100%;height:100%;opacity:0}
+.brand-slot.ready img{opacity:1}
+.brand-text{display:none;font-family:var(--display);font-size:13px;line-height:1;white-space:nowrap}
+.clock{color:rgba(11,11,13,.55);white-space:nowrap;font-variant-numeric:tabular-nums}
+.clock .colon{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hdr-nav{display:flex;gap:6px}
+.nav-btn,.ftr-btn{position:relative;padding:8px 10px;border-radius:999px;transition:color .25s,opacity .25s;text-transform:uppercase}
+.nav-btn:hover,.ftr-btn:hover{opacity:.6}
+/* active item: 1px underline (currentColor: the header sits on the white wall, so a white line would vanish) */
+.nav-btn[aria-current="true"]{opacity:1}
+.nav-btn[aria-current="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:3px;height:1px;background:currentColor}
+.ftr-right{display:flex;gap:4px;align-items:center}
+.ftr-btn{color:var(--text)}
+.ftr-sep{opacity:.4}
+
+/* ---------- card labels (DOM, positioned from 3D) ---------- */
+.card-label{position:absolute;left:0;top:0;pointer-events:auto;text-align:center;opacity:0;color:var(--text);
+  transform:translate3d(-9999px,0,0);padding:6px 10px;border-radius:8px;line-height:1.35;white-space:nowrap;will-change:transform}
+.card-label .cl-title{display:block;font-family:var(--display);font-size:11px;letter-spacing:.08em;transition:color .2s}
+.card-label .cl-cat{display:block;font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.14em;margin-top:3px}
+.card-label.on-light{color:var(--ink)}   /* label sits on the white wall (set per frame from the 3D horizon) */
+.card-label.on-light .cl-cat{color:rgba(11,11,13,.55)}
+.card-label .cl-title{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px;text-decoration-thickness:1px;transition:text-decoration-color .2s}
+.card-label:hover .cl-title,.card-label.is-hover .cl-title{text-decoration-color:currentColor}
+
+/* ---------- cursor label ---------- */
+.cursor-label{position:fixed;left:0;top:0;z-index:40;pointer-events:none;padding:7px 11px;border-radius:999px;
+  background:#fff;color:#000;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.18);font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:500;
+  opacity:0;transform:translate3d(-200px,-200px,0);transition:opacity .2s;white-space:nowrap}
+.cursor-label.on{opacity:1}
+
+/* ---------- overlays (About / Contact) ---------- */
+.overlay{position:fixed;inset:0;z-index:20;display:flex;justify-content:flex-end}
+.overlay[hidden],.modal[hidden]{display:none}
+.overlay-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.ff .overlay-backdrop{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.62)}
+.overlay-panel{position:relative;width:min(460px,100%);height:100%;background:#fff;color:var(--ink);
+  padding:calc(var(--hdr-top) + 56px) var(--pad) var(--pad);overflow:auto;font-family:var(--body);font-size:16px;letter-spacing:0}
+.overlay-panel h2{font-family:var(--display);font-size:22px;letter-spacing:.04em;margin:0 0 20px;font-weight:400}
+.overlay-panel p{line-height:1.55;margin:0 0 16px;color:#2a2a30}
+.about-bio p{font-size:15.5px;line-height:1.6}
+.about-bio .w{display:inline-block}
+.about-blocks{margin:30px 0 0;display:grid;gap:18px}
+.about-blocks div{display:grid;gap:6px;padding-top:14px;border-top:1px solid #e6e6ea}
+.about-blocks dt{font-family:var(--ui);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#7a7a84}
+.about-blocks dd{margin:0;font-size:15px;line-height:1.5;color:var(--ink)}
+.about-blocks a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:1px}
+.about-blocks a:hover{color:#55555e}
+.x-btn{position:absolute;top:var(--hdr-top);right:var(--pad);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+  background:var(--ink);color:#fff;font-size:18px;line-height:1;transition:transform .3s var(--ease-out),background-color .25s}
+.x-btn:hover{transform:rotate(90deg);background:#3a3a40}
+.contact-list{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:12px}
+.contact-row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:16px 18px;border-radius:14px;
+  background:#f2f2f4;text-decoration:none;color:var(--ink);font-size:16px;text-align:left;transition:background-color .2s}
+.contact-row:hover{background:#e6e6e9}
+.contact-row small{font-family:var(--ui);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#6b6b75}
+
+/* ---------- project modal ---------- */
+.modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:var(--pad)}
+.modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.modal-panel{position:relative;width:min(1120px,100%);max-height:min(860px,100%);overflow:auto;background:#fff;color:var(--ink);
+  border-radius:24px;font-family:var(--body);letter-spacing:0;overscroll-behavior:contain}
+.modal-flood{position:absolute;inset:0;background:var(--ink);z-index:3;pointer-events:none;border-radius:inherit}
+.modal-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:clamp(20px,3vw,44px);padding:72px clamp(20px,3vw,40px) clamp(20px,3vw,40px)}
+.modal-info{display:flex;flex-direction:column;gap:18px}
+.modal-kicker{font-family:var(--ui);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#7a7a84}
+.modal-title{font-family:var(--display);font-weight:400;font-size:clamp(24px,3.2vw,40px);line-height:1.12;margin:0;letter-spacing:.01em}
+.meta{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:8px 28px}
+.meta li{display:flex;flex-direction:column;gap:4px;font-size:15px}
+.meta span{font-family:var(--ui);font-size:10px;letter-spacing:.14em;color:#7a7a84}
+.modal-desc{font-size:16px;line-height:1.6;color:#2a2a30;margin:0}
+.btn-live{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:999px;background:var(--ink);
+  color:#fff;text-decoration:none;font-family:var(--ui);font-size:12px;letter-spacing:.1em;text-transform:uppercase;transition:transform .3s var(--ease-out),background-color .3s}
+.btn-live:hover{transform:translateY(-2px);background:#3a3a40}
+.modal .x-btn{position:absolute;top:18px;right:18px;z-index:2}
+/* site preview: browser frame (desktop) / phone frame (mobile) with a slow auto-scroll of a full-page screenshot */
+.preview{display:flex;flex-direction:column;gap:12px;align-self:start;min-width:0}
+.pv-toggle{align-self:flex-start;display:inline-flex;padding:3px;border-radius:999px;background:#f0f0f2}
+.pv-toggle button{font-family:var(--ui);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#6b6b75;padding:7px 13px;border-radius:999px;
+  transition:background-color .25s,color .25s}
+.pv-toggle button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.pv-stage{position:relative;user-select:none}
+.pv-browser{border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.09),0 18px 40px -18px rgba(0,0,0,.28)}
+.pv-chrome{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;background:#f1f1f3;border-bottom:1px solid rgba(0,0,0,.07)}
+.pv-chrome i{width:9px;height:9px;border-radius:50%;background:#d0d0d5;flex:none}
+.pv-url{flex:1;margin:0 8px 0 10px;height:20px;border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;gap:6px;
+  font-family:var(--ui);font-size:10.5px;letter-spacing:.02em;color:#55555e;overflow:hidden;white-space:nowrap}
+.pv-url::before{content:"";width:7px;height:8px;border-radius:2px;border:1.4px solid #9a9aa2;border-top-width:3px;box-sizing:border-box;flex:none}
+.pv-view{position:relative;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:#eceef0;cursor:grab}
+.pv-view::-webkit-scrollbar{display:none}
+.pv-view.is-dragging{cursor:grabbing}
+.pv-browser .pv-view{aspect-ratio:16/10}
+.pv-view img{position:relative;width:100%;height:auto;display:block;-webkit-user-drag:none;will-change:transform;opacity:0;transition:opacity .4s}
+.pv-view.is-ready img{opacity:1}
+.pv-view.is-loading::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.7) 50%,rgba(255,255,255,0) 70%) #e6e7ea;
+  background-size:220% 100%;animation:pv-shimmer 1.3s linear infinite}
+@keyframes pv-shimmer{from{background-position:120% 0}to{background-position:-120% 0}}
+.pv-phone{position:absolute;top:0;bottom:0;left:50%;translate:-50% 0;aspect-ratio:410/864;padding:9px;border-radius:38px;background:#0b0b0d;
+  box-shadow:0 0 0 1px rgba(0,0,0,.2),0 18px 40px -16px rgba(0,0,0,.35)}
+.pv-phone .pv-view{height:100%;border-radius:30px}
+.pv-notch{position:absolute;z-index:2;top:17px;left:50%;translate:-50% 0;width:30%;height:19px;border-radius:999px;background:#0b0b0d}
+.preview[data-mode="desktop"] .pv-phone{visibility:hidden}
+.preview[data-mode="mobile"] .pv-browser{visibility:hidden}
+
+/* ---------- responsive ---------- */
+@media (max-width:767px){
+  :root{--logo-docked-w:80px}
+  .clock{font-size:10px}
+  .hdr-left{gap:12px}
+  .nav-btn{padding:8px 7px;font-size:11px}
+  .hdr-nav{gap:0}
+  .modal{padding:10px;align-items:end}
+  .modal-panel{max-height:92%;border-radius:20px}
+  .modal-grid{grid-template-columns:1fr;padding:18px}
+  .modal .x-btn{top:12px;right:12px}
+  .modal-info{padding-top:8px;order:2}
+  .preview{order:1;margin-top:46px}
+  .meta{gap:8px 18px}
+}
+@media (max-width:420px){ .clock .cz{display:none} }
+@media (prefers-reduced-motion:reduce){
+  .grain,.hint,.clock .colon{animation:none}
+  .pv-view.is-loading::after{animation:none}
+}
+</style>
+
+<script src="vendor/gsap.min.js?v=2d26f4c0" defer></script>
+</head>
+<body>
+
+<!-- SEO / screen readers: real links to every project (kept in sync from PROJECTS at runtime) -->
+<section class="sr-only" aria-labelledby="sr-work">
+  <h1>LEO.DSG, designer based in Prague</h1>
+  <h2 id="sr-work">Selected work</h2>
+  <ul id="sr-projects">
+    <li><a href="https://lavreestudio.com">LAVREE Studio, E-commerce</a></li>
+    <li><a href="https://olline.design">Ollline.design, Architecture studio</a></li>
+  </ul>
+</section>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="veil" id="veil"></div>
+<div class="labels" id="labels"></div>
+<div class="vignette"></div>
+
+<canvas id="logo-gl" aria-hidden="true"></canvas>
+<div class="logo-hit" id="logo-hit" aria-hidden="true"></div>
+
+<div class="hint-wrap" id="hint-wrap"><p class="hint" id="hint"></p></div>
+
+<header class="site-header" id="header">
+  <div class="hdr-left">
+    <a class="brand-slot" id="logo" href="#/" aria-label="Home"><img id="logo-img" alt=""><span class="brand-text" id="brand-text"></span></a>
+    <span class="clock" id="clock" aria-live="off"></span>
+  </div>
+  <nav class="hdr-nav" aria-label="Primary">
+    <button class="nav-btn" data-nav="work" data-i18n="work">Work</button>
+    <button class="nav-btn" data-nav="about" data-i18n="about">About</button>
+    <button class="nav-btn" data-nav="contact" data-i18n="contact">Contact</button>
+  </nav>
+</header>
+
+<footer class="site-footer" id="footer">
+  <span>&copy; <span id="year"></span></span>
+  <div class="ftr-right">
+    <button class="ftr-btn" id="lang-toggle" aria-label="Switch language"></button>
+    <span class="ftr-sep">/</span>
+    <button class="ftr-btn" id="replay" data-i18n="replay">Replay intro</button>
+  </div>
+</footer>
+
+<!-- About -->
+<div class="overlay" id="overlay-about" hidden role="dialog" aria-modal="true" aria-labelledby="about-title">
+  <div class="overlay-backdrop" data-close></div>
+  <section class="overlay-panel">
+    <button class="x-btn" data-close data-i18n-label="close" aria-label="Close">&#x2715;</button>
+    <h2 id="about-title" data-i18n="aboutTitle">About</h2>
+    <div class="about-bio" id="about-bio"></div>
+    <dl class="about-blocks">
+      <div><dt data-i18n="aboutLangsT"></dt><dd data-i18n="aboutLangs"></dd></div>
+      <div><dt data-i18n="aboutServicesT"></dt><dd data-i18n="aboutServices"></dd></div>
+      <div><dt data-i18n="aboutToolsT"></dt><dd data-i18n="aboutTools"></dd></div>
+      <div><dt data-i18n="aboutSocialsT"></dt><dd><a href="https://www.instagram.com/lee.dsg/" target="_blank" rel="noopener">Instagram @lee.dsg &#x2197;</a></dd></div>
+    </dl>
+  </section>
+</div>
+
+<!-- Contact -->
+<div class="overlay" id="overlay-contact" hidden role="dialog" aria-modal="true" aria-labelledby="contact-title">
+  <div class="overlay-backdrop" data-close></div>
+  <section class="overlay-panel">
+    <button class="x-btn" data-close data-i18n-label="close" aria-label="Close">&#x2715;</button>
+    <h2 id="contact-title" data-i18n="contactTitle">Contact</h2>
+    <p data-i18n="contactBody"></p>
+    <ul class="contact-list">
+      <li><button class="contact-row" id="copy-email"><span id="email-text"></span><small id="email-hint" data-i18n="copy"></small></button></li>
+      <li><a class="contact-row" id="ig-link" target="_blank" rel="noopener"><span id="ig-text"></span><small>Instagram &#x2197;</small></a></li>
+    </ul>
+  </section>
+</div>
+
+<!-- Project modal -->
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-backdrop" data-close></div>
+  <article class="modal-panel" id="modal-panel">
+    <div class="modal-flood" id="modal-flood"></div>
+    <button class="x-btn" data-close data-i18n-label="close" aria-label="Close">&#x2715;</button>
+    <div class="modal-grid">
+      <div class="modal-info">
+        <span class="modal-kicker" id="modal-kicker"></span>
+        <h2 class="modal-title" id="modal-title"></h2>
+        <ul class="meta" id="modal-meta"></ul>
+        <p class="modal-desc" id="modal-desc"></p>
+        <a class="btn-live" id="modal-link" target="_blank" rel="noopener"></a>
+      </div>
+      <div class="preview" id="preview" data-mode="desktop">
+        <div class="pv-toggle" role="group" data-i18n-label="previewMode" aria-label="Preview">
+          <button type="button" data-pv="desktop" aria-pressed="true" data-i18n="desktop">Desktop</button>
+          <button type="button" data-pv="mobile" aria-pressed="false" data-i18n="mobile">Mobile</button>
+        </div>
+        <div class="pv-stage" id="pv-stage">
+          <div class="pv-browser">
+            <div class="pv-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="pv-url" id="pv-url"></span></div>
+            <div class="pv-view" data-view="desktop"><img alt="" draggable="false" decoding="async"></div>
+          </div>
+          <div class="pv-phone">
+            <div class="pv-notch" aria-hidden="true"></div>
+            <div class="pv-view" data-view="mobile"><img alt="" draggable="false" decoding="async"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+</div>
+
+<div class="cursor-label" id="cursor-label"></div>
+<div class="rot-hint" id="rot-hint" aria-hidden="true" data-i18n="dragRotate"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="loader" id="loader" role="status" aria-live="polite">
+  <span class="loader-count" id="loader-count">000%</span>
+</div>
+
+<noscript><p style="position:fixed;inset:auto 0 40% 0;text-align:center;z-index:99">This portfolio needs JavaScript. Selected work: <a href="https://lavreestudio.com">LAVREE Studio</a>, <a href="https://olline.design">Ollline.design</a>.</p></noscript>
+
+<script type="module">
+import * as THREE from 'three';
+// r170 addons we use, bundled into one same-origin module (vendor/three-addons.js)
+import {
+  GLTFLoader, DRACOLoader, RoomEnvironment, SMAAPass, EffectComposer, RenderPass,
+  GTAOPass, BokehPass, OutputPass, Pass, mergeGeometries,
+} from 'three-addons';
+
+const gsap = window.gsap;
+performance.mark('three-ready');
+
+/* ---------- performance marks: html-start > three-ready > glbs-loaded > first-frame > props-visible ---------- */
+const perfLog = { firstFrame: false, reported: false };
+function perfMark(name) { if (!performance.getEntriesByName(name, 'mark').length) performance.mark(name); }
+function reportPerf(renderer) {
+  if (perfLog.reported) return;
+  perfLog.reported = true;
+  const steps = ['html-start', 'three-ready', 'glbs-loaded', 'setup-done', 'compile-done', 'warmup-done', 'first-frame', 'props-visible'];
+  const t = {};
+  steps.forEach((s) => { const m = performance.getEntriesByName(s, 'mark')[0]; if (m) t[s] = Math.round(m.startTime); });
+  for (let i = 1; i < steps.length; i++) if (t[steps[i]] != null && t[steps[i - 1]] != null) performance.measure(`${steps[i - 1]} > ${steps[i]}`, steps[i - 1], steps[i]);
+  const res = performance.getEntriesByType('resource');
+  const bytes = res.reduce((a, r) => a + (r.transferSize || 0), 0);
+  const inf = renderer.info;
+  const out = { marksMs: t, requests: res.length + 1, transferKB: Math.round(bytes / 1024), programs: inf.programs?.length, drawCalls: inf.render.calls, triangles: inf.render.triangles };
+  console.info('[portfolio] perf', out);
+  window.__perfReport = out;
+  return out;
+}
+
+/* =====================================================================
+   CONFIG
+===================================================================== */
+const CONFIG = {
+  lang: 'en',                                   // default language ('en' | 'cs')
+  assets: {
+    glb:   'assets/scene.glb?v=e7e320ca',            // ?v = content hash: bump when the file changes (immutable cache)
+    logoEcho: 'assets/logo-lee-echo.glb?v=2398dc4e',   // main logo: Lee_echo_0 (front) .. Lee_echo_4 (back) under "LeeEmblem"
+    logoWire: 'assets/logo-lee.glb?v=cffc9c94',        // fallback if the echo logo fails to load
+    video: 'assets/screen-idle.mp4',
+    draco: 'vendor/draco-r170/',               // local decoder (wasm), preloaded at startup
+  },
+  nodes: { monitor: 'Monitor', screen: 'Screen', pedestal: 'Pedestal' },
+  // 'planar': rebuild Screen UVs from its local bounds (always upright, fills 0..1)
+  // 'mesh'  : trust the UVs authored in Blender
+  screenUV: 'mesh',   // the GLB's Screen UVs map the whole 0..1 square onto the panel, authored for a 21:9 image
+  spinPeriod: 8,               // seconds per full monitor turn in the intro
+  autoAdvanceMs: 6000,         // intro auto-continues after this much idle time
+  parallaxDeg: 2,              // max camera parallax
+  mobileBreakpoint: 768,
+  email: 'hello@example.com',  // TODO: your real email
+  instagram: 'lee.dsg',
+
+  // ---- look ----
+  // Strictly monochrome: black #050505 .. white #f4f4f2, greys in between. No glow anywhere.
+  palette: {
+    floor: '#050505',          // cyclorama: floor color ...
+    wall: '#f4f4f2',           // ... blending into the back wall
+    pedestal: '#f1f1ef',       // soft white ceramic
+    monitor: '#2a2c32',
+    key: '#fff6ec',            // warm white
+    rim: '#dfe6ff',            // cool white (separates the white podium from the white wall)
+    hemiSky: '#f4f4f2', hemiGround: '#101012',
+    ink: '#0b0b0d',            // header logo color (header sits on the white wall)
+    contact: '#ffffff',        // thin contact ring at the podium base
+  },
+  // Neutral keeps the white wall white (AgX/ACES grey it out); 'agx' | 'aces' | 'neutral'
+  toneMapping: 'neutral',
+  exposure: 1.0,
+  introExposure: 0.55,
+  envIntensity: 0.4,
+  screenMax: 0.85,
+  lights: { key: 26, rim: 9, rimReach: 4, hemi: 0.35, screen: 1.0 },
+  shadow: { mapDesktop: 4096, mapMobile: 2048, radius: 6, bias: -0.0005, normalBias: 0.02 },
+  contactRing: { opacity: 0.25, shadow: 0.55 },
+  props: { dust: 300 },
+  ao: { radius: 0.12, distanceExponent: 1, thickness: 1, scale: 1, samples: 16, blend: 1 },   // GTAOPass (contact darkness)
+  bokeh: { aperture: 0.01, maxblur: 0.009, focusRatio: 0.5 },   // focus = ratio * distance to monitor (logo plane)
+  msaa: { desktop: 4, mobile: 2 },
+  // fake floor reflection: mirrored podium, fading with depth below the floor
+  reflection: { strength: 0.07, fade: 0.3, roughness: 0.6 },
+  // seamless floor -> back wall (one mesh). Grid cells are square in world units, measured along the surface.
+  cyc: {
+    width: 44, front: 14, bendZ: -4, radius: 3, height: 16,
+    cell: 0.5,
+    lineFloor: [1, 1, 1, 0.35], lineWall: [0, 0, 0, 0.25],   // rgba
+    floorFade: [2.2, 8],       // floor lines fade with distance from the camera (world units)
+    wallTop: 0.86,             // wall brightness at the top (1 = bottom of the wall)
+    parallax: 0.05,            // max grid offset from the mouse (units)
+  },
+
+  // ---- logo ----
+  logo: {
+    maxW: 520, vw: 0.46,       // intro size: min(46vw, 520px) for echo_0
+    colors: ['#f2f2f2', '#b9b9b9', '#7a7a7a', '#3d3d3d', '#141414'],   // echo_0 (front) .. echo_4 (back)
+    autoplayTouch: 0.8,        // s after the intro starts (touch devices)
+    autoplayDesktop: 3,        // s without a hover (desktop)
+    hold: 1.2,
+    text: 'Lee',               // last-resort text logo if both GLBs fail
+  },
+
+  // ---- camera poses (designed for refAspect; narrower screens pull back to keep the width) ----
+  camera: {
+    desktop: {
+      refAspect: 1.6,
+      intro: { pos: [0, 0.45, 1.3],  target: [0, 0.6, 0],  fov: 32 },
+      final: { pos: [0, 0.72, 2.85], target: [0, 0.36, 0], fov: 30 },
+    },
+    mobile: {
+      refAspect: 0.46,
+      intro: { pos: [0, 0.45, 3.2],  target: [0, 0.62, 0], fov: 32 },
+      final: { pos: [0, 0.82, 4.15], target: [0, 0.56, 0], fov: 30 },
+    },
+    transition: 1.8,
+  },
+
+  // ---- project cards ----
+  cards: { aspect: 16 / 10, widthFrac: 0.27, gapFrac: 0.025, tiltDeg: 14, z: 0.3, mobileWidthFrac: 0.8, shadowOpacity: 0.4,
+    hover: { scale: 1.04, lift: 0.05, duration: 0.35 } },
+};
+
+/* =====================================================================
+   CONTENT
+===================================================================== */
+// Add more objects here. Desktop: extra cards stack in the left/right columns.
+// Mobile: they alternate above/below the monitor.
+const PROJECTS = [
+  {
+    slug: 'lavree-studio',
+    title: 'LAVREE Studio',
+    client: 'LAVREE Studio',
+    category: { en: 'E-commerce', cs: 'E-shop' },
+    year: 2026,
+    description: {
+      en: 'Online storefront for a handmade clothing brand from Prague. Designed and built the site from scratch: catalog, product pages, size guide and a preorder flow through Instagram. Clean, airy layout to match the brand\'s slow-fashion style.',
+      cs: 'Online obchod pražské značky ručně šitého oblečení. Návrh i vývoj webu od nuly: katalog, produktové stránky, tabulku velikostí a předobjednávky přes Instagram. Čistý, vzdušný layout ladí se slow-fashion stylem značky.',
+    },
+    // screenshots: scripts/shoot.mjs. screen = 2560x1080 above the fold for the 3D monitor (its UVs are 21:9);
+    // preview = full-page captures for the project modal. The 3D cards are generated (title + category).
+    screen: 'assets/projects/lavree-studio-screen.webp?v=0861e9b4',
+    preview: {
+      desktop: 'assets/projects/lavree-studio-desktop.webp?v=fce1ddd5',
+      mobile: 'assets/projects/lavree-studio-mobile.webp?v=ad00a496',
+    },
+    url: 'https://lavreestudio.com',
+  },
+  {
+    slug: 'ollline-design',
+    title: 'Ollline.design',
+    client: 'Ollline',
+    category: { en: 'Architecture studio', cs: 'Architektonické studio' },
+    year: 2026,
+    description: {
+      en: 'Portfolio website for an architecture and 3D visualization studio. Focus on large visuals, calm typography and fast loading so the renders speak for themselves.',
+      cs: 'Portfolio pro studio architektury a 3D vizualizací. Velké obrázky, klidná typografie a rychlé načítání, aby vizualizace mluvily samy za sebe.',
+    },
+    screen: 'assets/projects/ollline-design-screen.webp?v=37edd373',
+    preview: {
+      desktop: 'assets/projects/ollline-design-desktop.webp?v=edca974d',
+      mobile: 'assets/projects/ollline-design-mobile.webp?v=879f162c',
+    },
+    url: 'https://olline.design',
+  },
+];
+
+const STRINGS = {
+  en: {
+    hintKey: 'PRESS ANY KEY TO CONTINUE', hintTap: 'TAP TO CONTINUE', dragRotate: 'DRAG TO ROTATE',
+    viewProject: 'View project ↗', visit: 'Visit live site ↗',
+    work: 'Work', about: 'About', contact: 'Contact', replay: 'Replay intro',
+    client: 'CLIENT', category: 'CATEGORY', year: 'YEAR', close: 'Close',
+    desktop: 'Desktop', mobile: 'Mobile', previewMode: 'Preview size', project: 'Project',
+    prague: 'PRAGUE', copy: 'Click to copy', copied: 'Copied!',
+    aboutTitle: 'About',
+    // one paragraph per line; revealed word by word when the panel opens
+    aboutBio: [
+      "I'm Leo - a web designer based in Prague, originally from Odesa.",
+      "I came to the web from game design. Years of building worlds in Unity and modelling in Blender taught me to think in scenes, light and motion - and that's how I approach websites: not as pages, but as experiences people move through.",
+      'I design and build custom sites for small brands and studios - from concept and 3D visuals to a fast, live website. I work with modern AI-assisted development, which lets me go from idea to a working prototype in days, not weeks, and spend the saved time on the details that make a site feel crafted.',
+      "Right now I'm looking for projects and teams where design, 3D and the web meet.",
+    ].join('\n'),
+    aboutLangsT: '(Languages)', aboutLangs: 'Russian · Ukrainian · Czech · English',
+    aboutServicesT: '(Services)', aboutServices: 'Web design · Website development · Redesigns · 3D for web · AI Automatization',
+    aboutToolsT: '(Tools)', aboutTools: 'Blender · Three.js · Figma · Claude Code · Vercel',
+    aboutSocialsT: '(Socials)',
+    contactTitle: 'Contact',
+    contactBody: 'TODO: Open for new projects from ... Let’s talk.',
+  },
+  cs: {
+    hintKey: 'STISKNI LIBOVOLNOU KLÁVESU', hintTap: 'KLEPNI PRO POKRAČOVÁNÍ', dragRotate: 'TÁHNI PRO OTOČENÍ',
+    viewProject: 'Zobrazit projekt ↗', visit: 'Navštívit web ↗',
+    work: 'Práce', about: 'O mně', contact: 'Kontakt', replay: 'Přehrát intro',
+    client: 'KLIENT', category: 'KATEGORIE', year: 'ROK', close: 'Zavřít',
+    desktop: 'Desktop', mobile: 'Mobil', previewMode: 'Velikost náhledu', project: 'Projekt',
+    prague: 'PRAHA', copy: 'Klikni pro zkopírování', copied: 'Zkopírováno!',
+    aboutTitle: 'O mně',
+    aboutBio: [
+      'Jsem Leo, navrhuji weby v Praze a původem pocházím z Oděsy.',
+      'K webu mě přivedl game design. Roky tvorby světů v Unity a modelování v Blenderu mě naučily přemýšlet ve scénách, světle a pohybu. Stejně přistupuji i k webům: ne jako ke stránkám, ale jako k zážitkům, kterými lidé procházejí.',
+      'Navrhuji a stavím weby na míru pro menší značky a studia, od konceptu a 3D vizuálů až po rychlý web v provozu. Při vývoji využívám moderní nástroje s AI, takže se od nápadu k fungujícímu prototypu dostanu za pár dní, ne týdnů. Ušetřený čas pak věnuji detailům, díky kterým web působí jako poctivá řemeslná práce.',
+      'Teď hledám projekty a týmy, kde se potkává design, 3D a web.',
+    ].join('\n'),
+    aboutLangsT: '(Jazyky)', aboutLangs: 'Ruština · Ukrajinština · Čeština · Angličtina',
+    aboutServicesT: '(Služby)', aboutServices: 'Webdesign · Vývoj webů · Redesigny · 3D pro web · Automatizace s AI',
+    aboutToolsT: '(Nástroje)', aboutTools: 'Blender · Three.js · Figma · Claude Code · Vercel',
+    aboutSocialsT: '(Sítě)',
+    contactTitle: 'Kontakt',
+    contactBody: 'TODO: Volné kapacity od ... Pojdme to probrat.',
+  },
+};
+
+/* =====================================================================
+   STATE + HELPERS
+===================================================================== */
+const $ = (s) => document.querySelector(s);
+const mqReduced = matchMedia('(prefers-reduced-motion: reduce)');
+const mqCoarse = matchMedia('(pointer: coarse)');
+const state = {
+  stage: 0,            // 0 loading, 1 intro, 2 transition, 3 projects
+  reduced: mqReduced.matches,
+  coarse: mqCoarse.matches,
+  mobile: innerWidth < CONFIG.mobileBreakpoint,
+  lang: CONFIG.lang,
+  hovered: null,
+  modalProject: null,
+  overlay: null,
+  busy: false,         // a scripted animation owns the camera/cards
+};
+const t = (k) => STRINGS[state.lang]?.[k] ?? STRINGS.en[k] ?? k;
+const L = (v) => (v && typeof v === 'object' ? v[state.lang] ?? v.en : v);
+const DEG = Math.PI / 180;
+const C = (hex) => new THREE.Color(hex);
+const P = CONFIG.palette;
+// One Draco decoder for every GLB; preload() starts fetching + compiling the wasm right away (in parallel with the HTML).
+const dracoLoader = new DRACOLoader().setDecoderPath(CONFIG.assets.draco).setDecoderConfig({ type: 'wasm' });
+dracoLoader.preload();
+const warn = (...a) => console.warn('%c[portfolio]', 'color:#888;font-weight:bold', ...a);
+const info = (...a) => console.info('%c[portfolio]', 'color:#888;font-weight:bold', ...a);
+const DEBUG = new URLSearchParams(location.search).has('debug');
+
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+/** Average color of an image/canvas (for the screen's area light). */
+function averageColor(src) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 16;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(src, 0, 0, 16, 16);
+  const d = g.getImageData(0, 0, 16, 16).data;
+  let r = 0, gg = 0, b = 0;
+  for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+  const n = d.length / 4 * 255;
+  return new THREE.Color().setRGB(r / n, gg / n, b / n, THREE.SRGBColorSpace);
+}
+
+/* =====================================================================
+   LOADER
+===================================================================== */
+const loaderEl = $('#loader');
+const loaderCount = $('#loader-count');
+const progress = { glb: 0, logo: 0, shown: 0, fake: 0, done: false };   // only what Stage 1 needs
+let loaderRAF = 0;
+function loaderTick() {
+  progress.fake += (0.92 - progress.fake) * 0.015;  // creeps when sizes are unknown
+  const glb = Math.max(progress.glb, progress.fake);
+  const target = progress.done ? 100 : (glb * 0.8 + progress.logo * 0.2) * 100;
+  progress.shown += (target - progress.shown) * (progress.done ? 0.25 : 0.08);
+  loaderCount.textContent = String(Math.min(100, Math.round(progress.shown))).padStart(3, '0') + '%';
+  if (progress.done && progress.shown > 99.4) { loaderCount.textContent = '100%'; return; }
+  loaderRAF = requestAnimationFrame(loaderTick);
+}
+function waitForLoaderFull() {
+  return new Promise((res) => {
+    const check = () => (progress.shown > 99.4 ? res() : requestAnimationFrame(check));
+    check();
+  });
+}
+
+/* =====================================================================
+   SCENE: renderer, environment, lights
+===================================================================== */
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
+// Pixel-ratio cap: 2 normally, 1.5 on Firefox (its WebGL path is slower with this post chain), 1 after the fps fallback.
+const IS_FIREFOX = /firefox/i.test(navigator.userAgent);
+const dprCap = () => (fallbacks?.has('dpr') ? 1 : IS_FIREFOX ? 1.5 : 2);
+let DPR = Math.min(window.devicePixelRatio || 1, IS_FIREFOX ? 1.5 : 2);
+renderer.setPixelRatio(DPR);
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.setClearColor(0x000000, 1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const TONE = { aces: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping, neutral: THREE.NeutralToneMapping };
+renderer.toneMapping = TONE[CONFIG.toneMapping] ?? THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = CONFIG.exposure;
+renderer.shadowMap.enabled = true;
+// PCF (not PCFSoft): in r170 only PCFShadowMap honours shadow.radius, which is what makes the penumbra wide and soft
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.info.autoReset = false;
+renderer.shadowMap.autoUpdate = false;   // updated once per frame (not once per post pass)
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = CONFIG.envIntensity;
+pmrem.dispose();
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 80);
+
+// Objects that must only appear in the beauty render (hidden during AO / DOF depth passes)
+const fxOnly = [];
+
+/* ---------- lighting rig (monochrome) ---------- */
+// dim sky/ground fill: from above it brightens the tops of the podium steps more than their sides
+scene.add(new THREE.HemisphereLight(C(P.hemiSky), C(P.hemiGround), CONFIG.lights.hemi));
+
+// warm white key, high front-left: step tops face it more than step sides -> tops read lighter
+const key = new THREE.SpotLight(C(P.key), CONFIG.lights.key, 0, 0.5, 0.9, 2);
+key.position.set(-1.1, 4.2, 1.35);
+key.target.position.set(0, 0.3, 0);
+key.castShadow = true;
+{
+  const S = CONFIG.shadow;
+  const size = innerWidth < CONFIG.mobileBreakpoint ? S.mapMobile : S.mapDesktop;
+  key.shadow.mapSize.set(size, size);
+  key.shadow.radius = S.radius;
+  key.shadow.bias = S.bias;
+  key.shadow.normalBias = S.normalBias;
+}
+scene.add(key, key.target);
+
+// cool white rims from behind-left/right: a thin bright edge that lifts the white podium off the white wall
+const rimL = new THREE.SpotLight(C(P.rim), CONFIG.lights.rim, CONFIG.lights.rimReach, 0.45, 0.7, 2);
+rimL.position.set(-1.6, 1.4, -1.8);
+const rimR = new THREE.SpotLight(C(P.rim), CONFIG.lights.rim, CONFIG.lights.rimReach, 0.45, 0.7, 2);
+rimR.position.set(1.6, 1.4, -1.8);
+[rimL, rimR].forEach((l) => { l.target.position.set(0, 0.3, 0); scene.add(l, l.target); });
+
+/** Fit the key light's shadow frustum (spot cone + near/far) around everything that must cast/receive: podium, monitor, card slots. */
+const _fitBox = new THREE.Box3(), _fitSphere = new THREE.Sphere();
+function fitKeyShadow(extraPoints = []) {
+  _fitBox.makeEmpty();
+  if (pedestal) _fitBox.expandByObject(pedestal);
+  if (monitor) {
+    const mb = new THREE.Box3().setFromObject(monitor);
+    const r = Math.max(Math.hypot(mb.min.x, mb.min.z), Math.hypot(mb.max.x, mb.max.z), Math.hypot(mb.min.x, mb.max.z), Math.hypot(mb.max.x, mb.min.z));
+    _fitBox.expandByPoint(new THREE.Vector3(-r, mb.min.y, -r)).expandByPoint(new THREE.Vector3(r, mb.max.y, r));   // rotated monitor
+  }
+  extraPoints.forEach((p) => _fitBox.expandByPoint(p));
+  if (_fitBox.isEmpty()) return;
+  _fitBox.getBoundingSphere(_fitSphere);
+  const r = _fitSphere.radius + 0.25;                       // margin
+  key.target.position.copy(_fitSphere.center);
+  key.target.updateMatrixWorld();
+  const d = key.position.distanceTo(_fitSphere.center);
+  key.angle = Math.min(Math.asin(Math.min(r / d, 0.99)) + 0.04, Math.PI / 3);
+  key.shadow.camera.near = Math.max(0.1, d - r - 0.5);
+  key.shadow.camera.far = d + r + 0.5;
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.needsUpdate = true;
+}
+
+// Screen acts as a light on the pedestal top (color follows what is on the screen)
+// screen spill: a soft, wide spot from the screen face (cheaper than a RectAreaLight, which needs 70 KB of LTC tables)
+const screenLight = new THREE.SpotLight(0xffffff, 0, 3, 1.05, 1, 2);
+scene.add(screenLight, screenLight.target);
+let screenLightScale = 0.27;   // ~ screen area (m2), set in setupModel
+
+const world = new THREE.Group();
+scene.add(world);
+
+// Model handles + measured metrics (filled in setupModel)
+let monitor = null, screenMesh = null, pedestal = null;
+const M = {
+  screenCenter: new THREE.Vector3(0, 0.57, 0.04), screenW: 0.8, screenH: 0.34, screenFrontZ: 0.07,
+  monTop: 0.74, monHalfW: 0.41, floorY: -0.1, pedR: 0.4, pedTop: 0.27,
+};
+
+/* ---------- cyclorama: flat black floor that bends (radius R) into a tall white back wall, one mesh ---------- */
+// Profile in the YZ plane, extruded along X. Per vertex: aS = arc length along the surface (square grid cells
+// through the bend), aB = 0 on the floor .. 1 on the wall (blend factor).
+function cycGeometry({ width, front, bendZ, radius: R, height }) {
+  const prof = [];   // [y, z, ny, nz, s, b]
+  prof.push([0, front, 1, 0, -(front - bendZ), 0]);
+  const floorSteps = 12;   // a few floor rows so lighting/shadows interpolate nicely
+  for (let i = 1; i < floorSteps; i++) {
+    const z = front + (bendZ - front) * (i / floorSteps);
+    prof.push([0, z, 1, 0, -(z - bendZ), 0]);
+  }
+  const arcSteps = 32;
+  for (let i = 0; i <= arcSteps; i++) {
+    const a = (i / arcSteps) * Math.PI / 2;
+    prof.push([R - R * Math.cos(a), bendZ - R * Math.sin(a), Math.cos(a), Math.sin(a), R * a, i / arcSteps]);
+  }
+  const wallSteps = 8;
+  for (let i = 1; i <= wallSteps; i++) {
+    const y = R + (height - R) * (i / wallSteps);
+    prof.push([y, bendZ - R, 0, 1, R * Math.PI / 2 + (y - R), 1]);
+  }
+  const n = prof.length;
+  const pos = new Float32Array(n * 2 * 3), nor = new Float32Array(n * 2 * 3), s = new Float32Array(n * 2), b = new Float32Array(n * 2);
+  prof.forEach(([y, z, ny, nz, ss, bb], i) => {
+    [-width / 2, width / 2].forEach((x, k) => {
+      const v = i * 2 + k;
+      pos.set([x, y, z], v * 3); nor.set([0, ny, nz], v * 3); s[v] = ss; b[v] = bb;
+    });
+  });
+  const idx = [];
+  for (let i = 0; i < n - 1; i++) {
+    const a = i * 2, bR = i * 2 + 1, c = (i + 1) * 2, d = (i + 1) * 2 + 1;
+    idx.push(a, bR, c, bR, d, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('aS', new THREE.BufferAttribute(s, 1));
+  g.setAttribute('aB', new THREE.BufferAttribute(b, 1));
+  g.setIndex(idx);
+  return g;
+}
+
+const CY = CONFIG.cyc;
+const cycUniforms = {
+  uFloorCol: { value: C(P.floor) }, uWallCol: { value: C(P.wall) },
+  uLineFloor: { value: new THREE.Vector4(...CY.lineFloor) }, uLineWall: { value: new THREE.Vector4(...CY.lineWall) },
+  uCell: { value: CY.cell }, uOffset: { value: new THREE.Vector2() },
+  uFade: { value: new THREE.Vector2(...CY.floorFade) },
+  uWallY: { value: new THREE.Vector2(CY.radius, CY.height) }, uWallTop: { value: CY.wallTop },
+  uFloorY: { value: 0 },
+};
+const cycMat = new THREE.MeshPhysicalMaterial({
+  color: 0xffffff, roughness: 0.35, metalness: 0.2, specularIntensity: 0.25, envMapIntensity: 0.06,
+  depthWrite: false,   // drawn first; lets the mirrored podium (fake reflection) show "under" the floor
+});
+cycMat.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, cycUniforms);
+  sh.vertexShader = 'attribute float aS; attribute float aB; varying float vS; varying float vB; varying vec3 vCycW;\n' +
+    sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vS = aS; vB = aB; vCycW = (modelMatrix * vec4(transformed, 1.)).xyz;');
+  sh.fragmentShader = /* glsl */`
+    varying float vS; varying float vB; varying vec3 vCycW;
+    uniform vec3 uFloorCol, uWallCol; uniform vec4 uLineFloor, uLineWall; uniform float uCell, uWallTop, uFloorY;
+    uniform vec2 uOffset, uFade, uWallY;
+  ` + sh.fragmentShader
+    .replace('vec4 diffuseColor = vec4( diffuse, opacity );', /* glsl */`
+      float cycT = smoothstep(0., 1., vB);
+      // antialiased grid: distance to the nearest line in pixels via fwidth; ~1px wide
+      vec2 gq = (vec2(vCycW.x, vS) + uOffset) / uCell;
+      vec2 gw = max(fwidth(gq), vec2(1e-4));
+      vec2 gf = abs(fract(gq - .5) - .5) / gw;
+      float gLine = 1. - min(min(gf.x, gf.y), 1.);
+      gLine *= 1. - smoothstep(.12, .4, max(gw.x, gw.y));                     // cells < ~3px: fade instead of moire
+      float camD = length(vCycW - cameraPosition);
+      gLine *= mix(1. - smoothstep(uFade.x, uFade.y, camD), 1., cycT);        // floor lines fade with distance
+      vec4 cycLine = mix(uLineFloor, uLineWall, cycT);
+      vec4 diffuseColor = vec4( mix(uFloorCol, uWallCol, cycT), opacity );`)
+    .replace('#include <opaque_fragment>', /* glsl */`
+      // floor: lines laid over the lit (near-black) floor
+      outgoingLight = mix(outgoingLight, cycLine.rgb, gLine * cycLine.a * (1. - cycT));
+      // wall: own neutral lit term (ignores the red rim / ring lights), soft white top light = gentle vertical gradient
+      float wallH = smoothstep(uWallY.x, uWallY.y, vCycW.y - uFloorY);
+      vec3 wall = uWallCol * mix(1., uWallTop, wallH);
+      wall = mix(wall, cycLine.rgb, gLine * cycLine.a);
+      outgoingLight = mix(outgoingLight, wall, cycT);
+      #include <opaque_fragment>`);
+};
+const cyc = new THREE.Mesh(cycGeometry(CY), cycMat);
+cyc.receiveShadow = true;
+cyc.renderOrder = -10;
+cyc.frustumCulled = false;
+world.add(cyc);
+
+// Fake floor reflection: mirrored copy of the podium (built in setupModel), fading out with depth below the floor.
+let mirror = null;
+function buildMirror() {
+  if (mirror) { world.remove(mirror); fxOnly.splice(fxOnly.indexOf(mirror), 1); }
+  const R = CONFIG.reflection;
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: C(P.pedestal), roughness: R.roughness, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.5,
+    transparent: true, depthWrite: false,
+  });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uFloorY = { value: M.floorY };
+    sh.uniforms.uMirror = { value: new THREE.Vector2(R.strength, R.fade) };
+    sh.vertexShader = 'varying vec3 vMirW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMirW = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    sh.fragmentShader = 'varying vec3 vMirW; uniform float uFloorY; uniform vec2 uMirror;\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
+      'diffuseColor.a = uMirror.x * (1. - smoothstep(0., uMirror.y, uFloorY - vMirW.y));\n#include <opaque_fragment>');
+  };
+  pedestal.updateWorldMatrix(true, true);
+  const copy = pedestal.clone(true);
+  copy.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = false; o.receiveShadow = false; } });
+  // world matrix = reflect(y about floor) * pedestal world matrix
+  const reflect = new THREE.Matrix4().makeTranslation(0, 2 * M.floorY, 0).multiply(new THREE.Matrix4().makeScale(1, -1, 1));
+  copy.matrixAutoUpdate = false;
+  copy.matrix.copy(reflect).multiply(pedestal.matrixWorld);
+  mirror = new THREE.Group();
+  mirror.add(copy);
+  mirror.renderOrder = -4;
+  copy.traverse((o) => { o.renderOrder = -4; });
+  world.add(mirror);
+  fxOnly.push(mirror);
+}
+
+// Contact decal at the podium base: dark AO-like contact shadow hugging the base + a thin, very subtle white ring.
+// Premultiplied output (src ONE, dst ONE_MINUS_SRC_ALPHA): darkens and lightens in one pass, no additive glow.
+const contactDecal = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1),
+  new THREE.ShaderMaterial({
+    uniforms: {
+      uR: { value: 0.4 }, uSize: { value: 2.4 }, uRingCol: { value: C(P.contact) },
+      uRingA: { value: CONFIG.contactRing.opacity }, uShadowA: { value: CONFIG.contactRing.shadow },
+    },
+    vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: /* glsl */`
+      uniform float uR, uSize, uRingA, uShadowA; uniform vec3 uRingCol; varying vec2 vUv;
+      void main(){
+        float r = length(vUv - .5) * uSize;
+        float d = r - uR;                                                     // distance outside the base edge
+        float sh = uShadowA * exp(-max(d, 0.) * 20.);                         // contact shadow, densest at the edge
+        float ring = uRingA * exp(-pow((d - uR * .07) / (uR * .012), 2.));    // thin soft-edged line, never > 0.25
+        gl_FragColor = vec4(uRingCol * ring, ring + sh * (1. - ring));        // premultiplied
+      }`,
+    transparent: true, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  })
+);
+contactDecal.rotation.x = -Math.PI / 2;
+contactDecal.renderOrder = -3;
+world.add(contactDecal);
+fxOnly.push(contactDecal);
+
+function updateBackdrop() {
+  // very subtle depth cue: the grid slides a little with the (smoothed) mouse
+  cycUniforms.uOffset.value.set(-pointer.sx * CY.parallax, -pointer.sy * CY.parallax);
+}
+
+/* =====================================================================
+   POST PROCESSING
+===================================================================== */
+class HookPass extends Pass {
+  constructor(fn) { super(); this.fn = fn; this.needsSwap = false; }
+  render() { this.fn(); }
+}
+// cards are hidden too: they only exist in the beauty pass (no AO halos, DOF is only used while they are hidden)
+const setFxVisible = (v) => { for (const o of fxOnly) o.visible = v && o.userData.fxOn !== false; cards.forEach((c) => { c.group.visible = v && c.vis > 0.001; }); };
+
+// EffectComposer bypasses the canvas MSAA, so the scene render target itself is multisampled
+const msaaSamples = () => (state.mobile ? CONFIG.msaa.mobile : CONFIG.msaa.desktop);
+const composerRT = new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { type: THREE.HalfFloatType, samples: msaaSamples() });
+const composer = new EffectComposer(renderer, composerRT);
+function syncMSAA() {
+  const n = msaaSamples();
+  [composer.renderTarget1, composer.renderTarget2].forEach((rt) => { if (rt.samples !== n) { rt.samples = n; rt.dispose(); } });
+}
+composer.setPixelRatio(DPR);
+composer.setSize(innerWidth, innerHeight);
+
+const renderPass = new RenderPass(scene, camera);
+const aoPass = new GTAOPass(scene, camera, innerWidth, innerHeight);
+aoPass.updateGtaoMaterial({ radius: CONFIG.ao.radius, distanceExponent: CONFIG.ao.distanceExponent, thickness: CONFIG.ao.thickness, scale: CONFIG.ao.scale, samples: CONFIG.ao.samples });
+aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 16 });
+aoPass.blendIntensity = CONFIG.ao.blend;
+const bokehPass = new BokehPass(scene, camera, { focus: 1, aperture: CONFIG.bokeh.aperture, maxblur: CONFIG.bokeh.maxblur });
+const smaaPass = new SMAAPass(innerWidth * DPR, innerHeight * DPR);   // extra edge AA on top of MSAA
+const outputPass = new OutputPass();
+
+composer.addPass(new HookPass(() => setFxVisible(true)));
+composer.addPass(renderPass);
+composer.addPass(new HookPass(() => setFxVisible(false)));
+composer.addPass(aoPass);
+composer.addPass(bokehPass);
+composer.addPass(new HookPass(() => setFxVisible(true)));
+composer.addPass(smaaPass);
+composer.addPass(outputPass);
+
+const fx = { ao: true, bokeh: true, reflection: true, smaa: true, dof: 0 };   // dof 0..1 drives bokeh aperture
+const fallbacks = new Set();
+function applyQuality() {
+  const low = state.mobile;   // < 768px: no AO / DOF, MSAA x2, SMAA until fps drops
+  fx.ao = !low && !fallbacks.has('ao');
+  fx.bokeh = !low && !state.reduced;
+  fx.reflection = !fallbacks.has('reflection');
+  fx.smaa = !fallbacks.has('smaa');
+  aoPass.enabled = fx.ao;
+  smaaPass.enabled = fx.smaa;
+  if (mirror) mirror.userData.fxOn = fx.reflection;
+  syncMSAA();
+}
+
+/* ---------- screen content (rendered into a texture, used as emissive map) ---------- */
+const white1 = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+white1.needsUpdate = true;
+// The monitor shows this render target: the compositor below crossfades (uMix) between two sources (idle gradient /
+// video / a project's 21:9 screenshot) into it every frame. Sampled through the GLB's own UVs (glTF convention:
+// v = 0 at the top), so every source texture is uploaded with flipY = false and drawn without repeat/offset.
+const SCREEN_ASPECT = 2560 / 1080;
+const screenRT = new THREE.WebGLRenderTarget(1280, 540, {
+  type: THREE.HalfFloatType, depthBuffer: false,
+  generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter,
+  wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping,
+});
+const screenScene = new THREE.Scene();
+const screenCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const screenShader = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 }, uMix: { value: 1 },
+    uPrev: { value: white1 }, uCur: { value: white1 },
+    uPrevIdle: { value: 1 }, uCurIdle: { value: 1 },
+    uVideo: { value: white1 }, uHasVideo: { value: 0 }, uVideoAspect: { value: 16 / 9 },
+    uScreenAspect: { value: SCREEN_ASPECT },
+    uBrand: { value: C('#242426') }, uDeep: { value: C('#050505') }, uLight: { value: C('#4a4a4c') },   // monochrome idle: black <-> dark grey
+  },
+  vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: /* glsl */`
+    uniform float uTime, uMix, uPrevIdle, uCurIdle, uHasVideo, uVideoAspect, uScreenAspect;
+    uniform sampler2D uPrev, uCur, uVideo;
+    uniform vec3 uBrand, uDeep, uLight;
+    varying vec2 vUv;
+    vec2 coverUv(vec2 uv, float ta){
+      float sa = uScreenAspect;
+      vec2 s = sa > ta ? vec2(1., ta / sa) : vec2(sa / ta, 1.);
+      return (uv - .5) * s + .5;
+    }
+    vec3 idle(vec2 uv){
+      if (uHasVideo > .5) return texture(uVideo, coverUv(uv, uVideoAspect)).rgb;
+      vec2 p = uv * vec2(uScreenAspect, 1.);
+      float t = uTime * .22;
+      float n = sin(p.x * 1.6 + t * 2.1) + sin(p.y * 2.4 - t * 1.4) + sin((p.x + p.y) * 1.2 + t * 1.7) + sin(length(p - vec2(1.2,.5)) * 3. - t * 2.6);
+      n = n * .125 + .5;
+      vec3 c = mix(uDeep, uBrand, smoothstep(.15, .62, n));
+      c = mix(c, uLight, smoothstep(.66, .97, n) * .7);
+      vec2 h = vec2(.5 + .32 * sin(t * 1.3), .5 + .22 * cos(t * 1.1));
+      c += uLight * .25 * exp(-pow(length((uv - h) * vec2(uScreenAspect, 1.)) * 2.4, 2.));
+      c *= .93 + .07 * sin(uv.y * 700.);
+      return c;
+    }
+    void main(){
+      vec3 a = uPrevIdle > .5 ? idle(vUv) : texture(uPrev, vUv).rgb;   // 21:9 screenshot, 1:1 with the UVs
+      vec3 b = uCurIdle  > .5 ? idle(vUv) : texture(uCur,  vUv).rgb;
+      gl_FragColor = vec4(min(mix(a, b, uMix), vec3(1.)), 1.);
+    }`,
+  depthTest: false, depthWrite: false,
+});
+screenScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), screenShader));
+
+screenRT.texture.anisotropy = 8;   // raised to the GPU max once the renderer exists (setupModel)
+// map + emissiveMap = the composited screen. Emission carries the image; the faint albedo (scaled by power in tick)
+// plus roughness 0.15 gives a subtle glass reflection of the lights. Tone mapped like everything else.
+const screenMat = new THREE.MeshStandardMaterial({
+  color: 0x000000, map: screenRT.texture, roughness: 0.15, metalness: 0,
+  emissive: 0xffffff, emissiveMap: screenRT.texture, emissiveIntensity: 0, toneMapped: true,
+});
+const SCREEN_ALBEDO = 0.12;
+const idleScreenColor = C('#3a3a3e');
+const screenState = { power: 0, current: null, prev: null, mixTween: null, prevColor: idleScreenColor.clone(), curColor: idleScreenColor.clone(), lightColor: new THREE.Color() };
+
+function setScreenContent(project) {
+  const target = project || null;
+  if (screenState.current === target) return;
+  const u = screenShader.uniforms;
+  const shown = (q) => (q && q._screenTex ? q : null);          // screenshot not loaded yet: stay on idle
+  const visible = shown(u.uMix.value > 0.5 ? screenState.current : screenState.prev);
+  const next = shown(target);
+  u.uPrevIdle.value = visible ? 0 : 1;
+  if (visible) u.uPrev.value = visible._screenTex;
+  u.uCurIdle.value = next ? 0 : 1;
+  if (next) u.uCur.value = next._screenTex;
+  screenState.prevColor.copy(visible ? visible._screenAvg : idleScreenColor);
+  screenState.curColor.copy(next ? next._screenAvg : idleScreenColor);
+  screenState.prev = visible;
+  screenState.current = target;
+  screenState.mixTween?.kill();
+  u.uMix.value = 0;
+  screenState.mixTween = gsap.to(u.uMix, { value: 1, duration: state.reduced ? 0.2 : 0.4, ease: 'power2.out' });
+}
+
+/* ---------- video (optional) ---------- */
+let video = null;
+async function setupVideo() {
+  try {
+    const r = await fetch(CONFIG.assets.video, { method: 'HEAD' });
+    const type = r.headers.get('content-type') || '';
+    if (!r.ok || !type.includes('video')) throw new Error(`HTTP ${r.status} ${type}`);
+  } catch (e) {
+    warn(`Optional "${CONFIG.assets.video}" not found (${e.message}). Screen uses the animated gradient shader instead.`);
+    return;
+  }
+  video = document.createElement('video');
+  Object.assign(video, { src: CONFIG.assets.video, muted: true, loop: true, playsInline: true, preload: 'auto' });
+  video.setAttribute('playsinline', '');
+  video.addEventListener('loadedmetadata', () => {
+    screenShader.uniforms.uVideoAspect.value = video.videoWidth / video.videoHeight || 16 / 9;
+  });
+  video.addEventListener('error', () => { warn('Idle video failed to decode, using gradient.'); screenShader.uniforms.uHasVideo.value = 0; video = null; });
+  const tex = new THREE.VideoTexture(video);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.flipY = false;
+  screenShader.uniforms.uVideo.value = tex;
+  screenShader.uniforms.uHasVideo.value = 1;
+}
+function playVideo() { video?.play().catch(() => {}); }
+function pauseVideo() { video?.pause(); }
+
+/* ---------- placeholder model (used if the GLB or a node is missing) ---------- */
+function placeholderPedestal() {
+  const g = new THREE.Group();
+  g.name = CONFIG.nodes.pedestal;
+  [[0.4, -0.04], [0.34, 0.08], [0.28, 0.2]].forEach(([r, y]) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.12, 64), new THREE.MeshStandardMaterial());
+    m.position.y = y;
+    g.add(m);
+  });
+  return g;
+}
+function placeholderMonitor() {
+  const g = new THREE.Group();
+  g.name = CONFIG.nodes.monitor;
+  g.position.y = 0.26;
+  const mat = new THREE.MeshStandardMaterial({ color: 0x2b2d33 });
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.014, 0.24), mat); foot.position.y = 0.007;
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.03), mat); neck.position.set(0, 0.16, -0.05);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.37, 0.05), mat); body.position.set(0, 0.3, 0);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.33), mat); scr.position.set(0, 0.3, 0.0262);
+  scr.name = CONFIG.nodes.screen;
+  g.add(foot, neck, body, scr);
+  return g;
+}
+
+/* ---------- setup + detection ---------- */
+function firstMesh(obj) {
+  if (!obj) return null;
+  if (obj.isMesh) return obj;
+  let found = null;
+  obj.traverse((o) => { if (!found && o.isMesh) found = o; });
+  return found;
+}
+
+function setupModel(root) {
+  const N = CONFIG.nodes;
+  if (!root) root = new THREE.Group();
+  world.add(root);
+
+  monitor = root.getObjectByName(N.monitor);
+  pedestal = root.getObjectByName(N.pedestal);
+  if (!pedestal) { warn(`Node "${N.pedestal}" not found in GLB, using a placeholder podium.`); pedestal = placeholderPedestal(); root.add(pedestal); }
+  if (!monitor) { warn(`Node "${N.monitor}" not found in GLB, using a placeholder monitor.`); monitor = placeholderMonitor(); root.add(monitor); }
+
+  const screenNode = monitor.getObjectByName(N.screen) || root.getObjectByName(N.screen);
+  screenMesh = firstMesh(screenNode);
+  if (!screenMesh) {
+    warn(`Node "${N.screen}" not found (or has no mesh). Adding a placeholder screen plane to the monitor front.`);
+    screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.33));
+    screenMesh.name = N.screen;
+    const b = new THREE.Box3().setFromObject(monitor);
+    screenMesh.position.set(0, (b.min.y + b.max.y) / 2 - monitor.position.y + 0.08, b.max.z + 0.002);
+    monitor.add(screenMesh);
+  } else if (!monitor.getObjectByName(N.screen)) {
+    warn(`"${N.screen}" is not a child of "${N.monitor}" in the GLB, re-parenting it so it rotates with the monitor.`);
+    monitor.attach(screenMesh);
+  }
+
+  // ---- materials ----
+  pedestal.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = new THREE.MeshPhysicalMaterial({
+      name: 'pedestal_mat', color: C(P.pedestal), roughness: 0.45, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4,
+    });
+    o.castShadow = true; o.receiveShadow = true;
+  });
+  monitor.traverse((o) => {
+    if (!o.isMesh || o === screenMesh) return;
+    const m = o.material;
+    if (m && m.isMeshStandardMaterial) {
+      // keep authored color/normal/roughness maps, force a slight uniform metalness (graphite)
+      m.metalnessMap = null;
+      m.metalness = 0.45;
+      m.emissiveMap = null; m.emissive.set(0x000000);   // monochrome: no coloured LED / emissive detail
+      if (!m.map) m.color.set(C(P.monitor));
+      m.needsUpdate = true;
+    } else {
+      o.material = new THREE.MeshStandardMaterial({ color: C(P.monitor), roughness: 0.42, metalness: 0.45 });
+    }
+    o.castShadow = true; o.receiveShadow = true;
+  });
+  const origScreenMat = Array.isArray(screenMesh.material) ? screenMesh.material[0] : screenMesh.material;
+  info(`Screen mesh "${screenMesh.name}" found, original material "${origScreenMat?.name || '(unnamed)'}" replaced by emissive screen material.`);
+  screenMesh.material = screenMat;
+  screenMesh.castShadow = false;
+
+  // ---- rotation axis + front direction ----
+  const restRot = monitor.rotation.y;
+  world.updateMatrixWorld(true);
+  const pivot = new THREE.Vector3().setFromMatrixPosition(monitor.matrixWorld);
+  const monBox = new THREE.Box3().setFromObject(monitor);
+  const monCenter = monBox.getCenter(new THREE.Vector3());
+  const scrCenter = new THREE.Box3().setFromObject(screenMesh).getCenter(new THREE.Vector3());
+  const off = Math.hypot(monCenter.x - pivot.x, monCenter.z - pivot.z);
+  info(`Monitor pivot (rotation axis = world Y through the "${N.monitor}" origin) at x=${pivot.x.toFixed(3)} z=${pivot.z.toFixed(3)}; bbox center is ${(off * 100).toFixed(1)} cm away.`);
+  if (off > 0.05) warn(`"${N.monitor}" origin is ${(off * 100).toFixed(1)} cm from the model's center: it will orbit instead of spinning in place. Fix the origin in Blender.`);
+
+  const dir = new THREE.Vector2(scrCenter.x - monCenter.x, scrCenter.z - monCenter.z);
+  let frontYaw = 0;
+  if (dir.length() > 0.005) frontYaw = Math.atan2(dir.x, dir.y);
+  else warn('Could not infer which way the screen faces, assuming +Z (towards the camera).');
+  spin.front = restRot - frontYaw;
+  info(`Screen faces ${(frontYaw / DEG).toFixed(1)}° from +Z at rest, so "facing camera" = Monitor.rotation.y ${(spin.front / DEG).toFixed(1)}°.`);
+
+  prepareScreenUVs(screenMesh, frontYaw);
+
+  // ---- metrics (measured with the monitor facing the camera) ----
+  monitor.rotation.y = spin.front;
+  world.updateMatrixWorld(true);
+  const mb = new THREE.Box3().setFromObject(monitor);
+  const sb = new THREE.Box3().setFromObject(screenMesh);
+  const pb = new THREE.Box3().setFromObject(pedestal);
+  sb.getCenter(M.screenCenter);
+  M.screenW = sb.max.x - sb.min.x;
+  M.screenH = sb.max.y - sb.min.y;
+  M.screenFrontZ = sb.max.z;
+  M.monTop = mb.max.y;
+  M.monHalfW = Math.max(Math.abs(mb.min.x), Math.abs(mb.max.x));
+  M.floorY = Math.min(pb.min.y, mb.min.y);
+  M.pedR = Math.max(pb.max.x - pb.min.x, pb.max.z - pb.min.z) / 2;
+  M.pedTop = pb.max.y;
+  monitor.rotation.y = restRot;
+
+  // floor-level dressing
+  cyc.position.y = M.floorY;
+  cycUniforms.uFloorY.value = M.floorY;
+  contactDecal.position.y = M.floorY + 0.003;
+  contactDecal.material.uniforms.uR.value = M.pedR;
+  contactDecal.scale.setScalar(contactDecal.material.uniforms.uSize.value);
+  buildMirror();
+  mirror.userData.fxOn = fx.reflection;
+
+  // screen light: just in front of the screen, aimed down at the pedestal top / floor in front
+  screenLightScale = M.screenW * M.screenH;
+  screenLight.position.set(M.screenCenter.x, M.screenCenter.y, M.screenFrontZ + 0.03);
+  screenLight.target.position.set(0, M.pedTop - 0.3, 2);
+
+  // AO only around the podium + monitor (keeps the big floor and background clean)
+  aoPass.setSceneClipBox(new THREE.Box3().union(mb).union(pb).expandByScalar(0.25));
+
+  screenRT.texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  info(`Screen ${M.screenW.toFixed(3)} x ${M.screenH.toFixed(3)} m (aspect ${(M.screenW / M.screenH).toFixed(2)}); shows 2560x1080 screenshots through its UVs.`);
+}
+
+function prepareScreenUVs(mesh, frontYaw) {
+  const geo = mesh.geometry;
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  if (CONFIG.screenUV === 'mesh' && uv) {
+    let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
+    for (let i = 0; i < uv.count; i++) {
+      const u = uv.getX(i), v = uv.getY(i);
+      u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+    }
+    const f = (x) => x.toFixed(4);
+    info(`Screen UV bounds: u ${f(u0)}..${f(u1)}, v ${f(v0)}..${f(v1)} (authored, used as-is).`);
+    if (u0 < -1e-3 || v0 < -1e-3 || u1 > 1.001 || v1 > 1.001 || u1 - u0 < 0.98 || v1 - v0 < 0.98) {
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) - u0) / (u1 - u0 || 1), (uv.getY(i) - v0) / (v1 - v0 || 1));
+      uv.needsUpdate = true;
+      warn('Screen UVs did not span 0..1, normalised them in code.');
+    }
+    return;
+  }
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  const size = bb.getSize(new THREE.Vector3());
+  const horizAxis = size.x >= size.z ? 'x' : 'z';
+  const facingZ = Math.abs(Math.cos(frontYaw)) >= Math.abs(Math.sin(frontYaw));
+  const flip = horizAxis === 'x' ? (facingZ ? Math.cos(frontYaw) < 0 : false) : Math.sin(frontYaw) > 0;
+  const arr = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const h = horizAxis === 'x' ? pos.getX(i) : pos.getZ(i);
+    let u = (h - bb.min[horizAxis]) / (size[horizAxis] || 1);
+    if (flip) u = 1 - u;
+    arr[i * 2] = u;
+    arr[i * 2 + 1] = (pos.getY(i) - bb.min.y) / (size.y || 1);
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(arr, 2));
+  info(`Screen UVs rebuilt by planar projection (local ${horizAxis.toUpperCase()}/Y${flip ? ', mirrored' : ''}). Set CONFIG.screenUV = 'mesh' to use the Blender UVs.`);
+}
+
+/* =====================================================================
+   CAMERA (poses from CONFIG.camera + mouse parallax)
+===================================================================== */
+const cam = { px: 0, py: 0.5, pz: 3, tx: 0, ty: 0.4, tz: 0, fov: 30 };
+const pointer = { x: 0, y: 0, sx: 0, sy: 0, px: -1, py: -1, inside: false };
+const tmpCam = new THREE.PerspectiveCamera();
+
+/** Pose for the current layout; on screens narrower than refAspect the camera backs off along its view line to keep the width. */
+function pose(kind) {
+  const set = state.mobile ? CONFIG.camera.mobile : CONFIG.camera.desktop;
+  const p = set[kind];
+  const target = new THREE.Vector3(...p.target);
+  const pos = new THREE.Vector3(...p.pos);
+  const k = Math.max(1, set.refAspect / (innerWidth / innerHeight));
+  pos.sub(target).multiplyScalar(k).add(target);
+  return { px: pos.x, py: pos.y, pz: pos.z, tx: target.x, ty: target.y, tz: target.z, fov: p.fov };
+}
+function poseCamera(p) {
+  tmpCam.fov = p.fov; tmpCam.aspect = innerWidth / innerHeight; tmpCam.near = 0.05; tmpCam.far = 80;
+  tmpCam.position.set(p.px, p.py, p.pz);
+  tmpCam.lookAt(p.tx, p.ty, p.tz);
+  tmpCam.updateProjectionMatrix();
+  tmpCam.updateMatrixWorld(true);
+  return tmpCam;
+}
+
+const _pos = new THREE.Vector3(), _tgt = new THREE.Vector3(), _off = new THREE.Spherical();
+function applyCamera(dt) {
+  const k = 1 - Math.exp(-dt * 4);
+  const enabled = !state.reduced && !state.coarse;
+  pointer.sx += ((enabled ? pointer.x : 0) - pointer.sx) * k;
+  pointer.sy += ((enabled ? pointer.y : 0) - pointer.sy) * k;
+  _tgt.set(cam.tx, cam.ty, cam.tz);
+  _pos.set(cam.px, cam.py, cam.pz).sub(_tgt);
+  _off.setFromVector3(_pos);
+  _off.theta += pointer.sx * CONFIG.parallaxDeg * DEG;
+  _off.phi -= pointer.sy * CONFIG.parallaxDeg * DEG;
+  camera.position.setFromSpherical(_off).add(_tgt);
+  camera.lookAt(_tgt);
+  if (camera.fov !== cam.fov) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+}
+
+function updateBokeh() {
+  const on = fx.bokeh && fx.dof > 0.002;
+  bokehPass.enabled = on;
+  if (!on) return;
+  const dist = camera.position.distanceTo(M.screenCenter);
+  const u = bokehPass.uniforms;
+  u.focus.value = dist * CONFIG.bokeh.focusRatio;
+  u.aperture.value = CONFIG.bokeh.aperture * fx.dof;
+  u.maxblur.value = CONFIG.bokeh.maxblur;
+  u.aspect.value = camera.aspect;
+}
+
+/* =====================================================================
+   INTRO (Stage 1): monitor spin, logo, hint, input
+===================================================================== */
+const spin = { mode: 'spin', angle: 0.7, front: 0, settle: null };
+function updateSpin(dt) {
+  if (!monitor) return;
+  if (spin.mode === 'spin') spin.angle += dt * ((Math.PI * 2) / CONFIG.spinPeriod);
+  else if (spin.mode === 'settle') {
+    // quintic Hermite: starts with the spin velocity, lands at the front angle with zero velocity & acceleration
+    const { p0, p1, v0T, u } = spin.settle;
+    const u3 = u * u * u, u4 = u3 * u, u5 = u4 * u;
+    spin.angle = p0 * (1 - 10 * u3 + 15 * u4 - 6 * u5) + v0T * (u - 6 * u3 + 8 * u4 - 3 * u5) + p1 * (10 * u3 - 15 * u4 + 6 * u5);
+  }
+  monitor.rotation.y = spin.angle + rot.yaw;
+  if (pedestal) pedestal.rotation.y = rot.pedRest + rot.yaw;
+}
+function settleTween(duration) {
+  const TAU = Math.PI * 2;
+  const rel = (((spin.angle - spin.front) % TAU) + TAU) % TAU;
+  const delta = rel > Math.PI ? TAU - rel : -rel;                 // shortest way to the front
+  spin.settle = { p0: spin.angle, p1: spin.angle + delta, v0T: (TAU / CONFIG.spinPeriod) * duration, u: 0 };
+  spin.mode = 'settle';
+  return gsap.to(spin.settle, {
+    u: 1, duration, ease: 'none',
+    onComplete: () => { spin.angle = spin.settle.p1; spin.mode = 'still'; },
+  });
+}
+
+const logoEl = $('#logo');            // header brand link (holds the flat PNG after Stage 2)
+const logoImg = $('#logo-img');
+const logoCanvas = $('#logo-gl');
+const logoHit = $('#logo-hit');
+const hintWrap = $('#hint-wrap');
+const hintEl = $('#hint');
+const veil = $('#veil');
+const header = $('#header');
+const footer = $('#footer');
+
+/* ---------- 3D logo: own renderer + scene on a transparent canvas above the veil ---------- */
+const LG = CONFIG.logo;
+const logoR = new THREE.WebGLRenderer({ canvas: logoCanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+logoR.setPixelRatio(DPR);
+logoR.setSize(innerWidth, innerHeight, false);
+logoR.setClearColor(0x000000, 0);
+logoR.outputColorSpace = THREE.SRGBColorSpace;
+logoR.toneMapping = THREE.NeutralToneMapping;
+const logoScene = new THREE.Scene();
+{
+  const pm = new THREE.PMREMGenerator(logoR);
+  logoScene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  pm.dispose();
+}
+logoScene.environmentIntensity = 0.75;
+const logoKey = new THREE.DirectionalLight(0xffffff, 1.4);
+logoKey.position.set(-2, 3, 5);
+logoScene.add(logoKey);
+const logoCam = new THREE.PerspectiveCamera(18, innerWidth / innerHeight, 0.1, 50);
+logoCam.position.set(0, 0, 10);
+const logoRoot = new THREE.Group();   // placed in screen space (px -> world units on the z = 0 plane)
+logoScene.add(logoRoot);
+
+const logo = {
+  kind: null,            // 'echo' | 'wire' | 'text'
+  fit: null,             // group: front copy centered at the origin, 1 unit wide
+  frontMat: null,
+  echoes: [],            // echo_1..echo_4: { mesh, to: { pos, scale }, k }
+  tl: null, open: false,
+  aspect: 0.3, pad: 0.06,
+  active: false,         // canvas shown + rendered every frame
+  pose: { cx: 0, cy: 0, w: 100, fy: 0 },   // px: center, echo_0 width, float offset (up)
+  hovered: false, hoveredOnce: false, autoCall: null, holdCall: null, floatTween: null, lastTouch: 0,
+};
+const logoMaterial = (hex) => new THREE.MeshPhysicalMaterial({ color: C(hex), roughness: 0.3, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.2, side: THREE.DoubleSide });
+
+/** Wrap `obj` so that `front`'s bounding box is centered at the origin and 1 unit wide. */
+function fitLogo(obj, front) {
+  const fit = new THREE.Group();
+  fit.add(obj);
+  fit.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(front);
+  const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+  obj.position.sub(center);
+  fit.scale.setScalar(1 / (size.x || 1));
+  logo.aspect = size.y / (size.x || 1);
+  return fit;
+}
+
+function buildEchoLogo(emblem) {
+  emblem.removeFromParent();
+  emblem.position.set(0, 0, 0);
+  emblem.scale.set(1, 1, 1);
+  // The GLB's text faces local +Y. Replacing the root rotation with +90deg about X turns echo_0 to the camera (+Z), upright.
+  emblem.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+  const nodes = [0, 1, 2, 3, 4].map((i) => emblem.getObjectByName(`Lee_echo_${i}`));
+  if (!nodes[0]) { warn('"Lee_echo_0" not found in the echo logo GLB.'); return null; }
+  nodes.forEach((n, i) => {
+    if (!n) { warn(`"Lee_echo_${i}" not found in the echo logo GLB, skipping that copy.`); return; }
+    const mat = logoMaterial(LG.colors[i]);
+    n.traverse((o) => { if (o.isMesh) o.material = mat; });
+    if (i === 0) logo.frontMat = mat;
+  });
+  const fit = fitLogo(emblem, nodes[0]);
+  // copies start collapsed exactly behind echo_0 (a hair further back, so they never z-fight)
+  logo.echoes = nodes.slice(1).map((n, i) => n && { mesh: n, k: i + 1, to: { pos: n.position.clone(), scale: n.scale.clone() } }).filter(Boolean);
+  logo.echoes.forEach((e) => { e.mesh.position.set(0, -0.004 * e.k, 0); e.mesh.scale.set(1, 1, 1); e.mesh.visible = false; });
+  // one timeline: play() = slide out front-to-back, reverse() = retract back-to-front
+  const tl = gsap.timeline({ paused: true, onStart: () => setEchoesVisible(true), onReverseComplete: () => setEchoesVisible(false) });
+  logo.echoes.forEach((e, i) => {
+    const o = { duration: 0.55, ease: 'back.out(1.4)' };
+    tl.to(e.mesh.position, { x: e.to.pos.x, y: e.to.pos.y, z: e.to.pos.z, ...o }, i * 0.09);
+    tl.to(e.mesh.scale, { x: e.to.scale.x, y: e.to.scale.y, z: e.to.scale.z, ...o }, i * 0.09);
+  });
+  logo.tl = tl;
+  logo.kind = 'echo';
+  return fit;
+}
+
+function buildSingleLogo(root) {
+  const mat = logoMaterial(LG.colors[0]);
+  root.traverse((o) => { if (o.isMesh) o.material = mat; });
+  logo.frontMat = mat;
+  logo.kind = 'wire';
+  return fitLogo(root, root);
+}
+
+async function buildTextLogo(text) {
+  await document.fonts.load('200px Michroma').catch(() => {});
+  const c = document.createElement('canvas');
+  const g = c.getContext('2d');
+  const font = '200px Michroma, sans-serif';
+  g.font = font;
+  c.width = Math.ceil(g.measureText(text).width) + 40;
+  c.height = 260;
+  g.font = font; g.fillStyle = '#fff'; g.textBaseline = 'middle';
+  g.fillText(text, 20, 130);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, color: C(LG.colors[0]) });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(c.width / c.height, 1), mat);
+  logo.frontMat = mat;
+  logo.kind = 'text';
+  return fitLogo(mesh, mesh);
+}
+
+async function setupLogo() {
+  const draco = dracoLoader;
+  const load = (url) => new Promise((res) => new GLTFLoader().setDRACOLoader(draco).load(url, (g) => res(g.scene), undefined,
+    (e) => { warn(`Could not load "${url}" (${e?.message || e}).`); res(null); }));
+  let fit = null;
+  const echoRoot = await load(CONFIG.assets.logoEcho);
+  const emblem = echoRoot?.getObjectByName('LeeEmblem');
+  if (emblem) fit = buildEchoLogo(emblem);
+  else if (echoRoot) warn('"LeeEmblem" not found in the echo logo GLB.');
+  if (!fit) {
+    warn(`Falling back to "${CONFIG.assets.logoWire}" (no echo effect).`);
+    const wire = await load(CONFIG.assets.logoWire);
+    if (wire) fit = buildSingleLogo(wire);
+  }
+  if (!fit) { warn(`Both logo GLBs failed, using the text logo "${LG.text}".`); fit = await buildTextLogo(LG.text); }
+  progress.logo = 1;
+  logo.fit = fit;
+  logoRoot.add(fit);
+  makeLogoPNG();
+  info(`Logo: ${logo.kind}${logo.kind === 'echo' ? ` (${logo.echoes.length} echo copies)` : ''}, aspect ${logo.aspect.toFixed(3)}.`);
+}
+
+/** Flat PNG of the front copy (ink colored, transparent) for the header. Rendered once with an ortho camera. */
+function makeLogoPNG() {
+  const pad = logo.pad, a = logo.aspect;
+  const W = 640, H = Math.round(W * (a + 2 * pad) / (1 + 2 * pad));
+  const ortho = new THREE.OrthographicCamera(-0.5 - pad, 0.5 + pad, a / 2 + pad, -a / 2 - pad, 0.1, 50);
+  ortho.position.set(0, 0, 10);
+  const prev = logo.frontMat.color.clone();
+  logo.frontMat.color.copy(C(P.ink));
+  setEchoesVisible(false);
+  logoRoot.position.set(0, 0, 0);
+  logoRoot.scale.setScalar(1);
+  logoR.setPixelRatio(1);
+  logoR.setSize(W, H, false);
+  logoR.render(logoScene, ortho);
+  logoImg.src = logoCanvas.toDataURL('image/png');
+  logo.frontMat.color.copy(prev);
+  logoR.setPixelRatio(DPR);
+  logoR.setSize(innerWidth, innerHeight, false);
+  document.documentElement.style.setProperty('--logo-ratio', (H / W).toFixed(4));
+}
+
+function setEchoesVisible(v) { logo.echoes.forEach((e) => { e.mesh.visible = v; }); }
+function echoExpand() {
+  if (!logo.tl) return;
+  logo.open = true;
+  logo.tl.timeScale(1).play();
+}
+function echoCollapse(instant = false) {
+  if (!logo.tl) return;
+  logo.open = false;
+  if (instant) { logo.tl.pause(0); setEchoesVisible(false); return; }
+  logo.tl.timeScale(0.55 / 0.4).reverse();   // each copy retracts in ~0.4s
+}
+function killEchoAuto() { logo.autoCall?.kill(); logo.holdCall?.kill(); logo.autoCall = logo.holdCall = null; }
+/** Expand -> hold -> collapse, once. Touch: shortly after the intro starts. Desktop: only if nobody hovered the logo. */
+function scheduleEchoAutoPlay() {
+  killEchoAuto();
+  if (!logo.tl || state.reduced) return;
+  const touch = state.coarse;
+  logo.autoCall = gsap.delayedCall(touch ? LG.autoplayTouch : LG.autoplayDesktop, () => {
+    if (state.stage !== 1 || logo.hovered || (!touch && logo.hoveredOnce)) return;
+    echoExpand();
+    logo.holdCall = gsap.delayedCall(logo.tl.duration() + LG.hold, () => { if (!logo.hovered) echoCollapse(); });
+  });
+}
+
+logoHit.addEventListener('pointerenter', (e) => {
+  if (e.pointerType === 'touch' || state.stage !== 1) return;
+  logo.hovered = logo.hoveredOnce = true;
+  killEchoAuto();
+  echoExpand();
+});
+logoHit.addEventListener('pointerleave', (e) => {
+  if (e.pointerType === 'touch') return;
+  logo.hovered = false;
+  if (state.stage === 1) echoCollapse();
+});
+// touch: a tap on the logo toggles the echo and does NOT continue the intro (taps elsewhere do)
+logoHit.addEventListener('touchstart', (e) => {
+  e.stopPropagation();
+  logo.lastTouch = performance.now();
+  if (state.stage !== 1) return;
+  killEchoAuto();
+  if (logo.open) echoCollapse(); else echoExpand();
+}, { passive: true });
+logoHit.addEventListener('click', (e) => { if (performance.now() - logo.lastTouch < 800) e.stopPropagation(); });
+
+function logoUnitsPerPx() { return (2 * logoCam.position.z * Math.tan((logoCam.fov * DEG) / 2)) / innerHeight; }
+function centerLogoPose() {
+  logo.pose.w = Math.min(innerWidth * LG.vw, LG.maxW);
+  logo.pose.cx = innerWidth / 2;
+  logo.pose.cy = innerHeight / 2;
+}
+function renderLogo() {
+  if (!logo.active || !logo.fit) return;
+  const u = logoUnitsPerPx(), p = logo.pose;
+  logoRoot.position.set((p.cx - innerWidth / 2) * u, (innerHeight / 2 - p.cy + p.fy) * u, 0);
+  logoRoot.scale.setScalar(p.w * u);
+  logoR.render(logoScene, logoCam);
+  if (state.stage === 1) {   // invisible hit box hugging the word
+    const w = p.w + 32, h = p.w * logo.aspect + 32;
+    logoHit.style.width = `${w}px`;
+    logoHit.style.height = `${h}px`;
+    logoHit.style.transform = `translate3d(${(p.cx - w / 2).toFixed(1)}px, ${(p.cy - p.fy - h / 2).toFixed(1)}px, 0)`;
+  }
+}
+function startLogoFloat() {
+  logo.floatTween?.kill();
+  logo.pose.fy = 0;
+  if (state.reduced) return;
+  logo.floatTween = gsap.to(logo.pose, { fy: 10, duration: 2.8, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+}
+/** Stage 1: big 3D logo in the middle. */
+function showIntroLogo() {
+  killEchoAuto();
+  logoEl.classList.remove('ready');
+  logo.hovered = false;
+  logo.hoveredOnce = false;
+  if (logo.frontMat) logo.frontMat.color.copy(C(LG.colors[0]));
+  echoCollapse(true);
+  centerLogoPose();
+  logoCanvas.hidden = false;
+  logo.active = true;
+  logoHit.classList.add('on');
+  startLogoFloat();
+}
+/** Final state: flat PNG in the header, 3D canvas off. */
+function dockLogoNow() {
+  killEchoAuto();
+  logo.floatTween?.kill();
+  logoEl.classList.add('ready');
+  logo.active = false;
+  logoCanvas.hidden = true;
+  logoHit.classList.remove('on');
+}
+/** Stage 2: echoes retract, echo_0 flies into the header slot (turning ink on the white wall), then swaps to the PNG. */
+function flyLogoToHeader(duration) {
+  killEchoAuto();
+  logo.floatTween?.kill();
+  logoHit.classList.remove('on');
+  echoCollapse();
+  const r = logoEl.getBoundingClientRect();
+  const ink = C(P.ink);
+  const tl = gsap.timeline();
+  tl.to(logo.pose, { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width / (1 + 2 * logo.pad), fy: 0, duration, ease: 'power3.inOut' }, 0);
+  if (logo.frontMat) tl.to(logo.frontMat.color, { r: ink.r, g: ink.g, b: ink.b, duration: duration * 0.6, ease: 'power2.inOut' }, duration * 0.35);
+  tl.call(dockLogoNow, null, duration);
+  return tl;
+}
+
+function updateHintText() { hintEl.textContent = state.coarse ? t('hintTap') : t('hintKey'); }
+
+let introArmed = false;
+let idleTimer = 0;
+function armIntro() {
+  introArmed = true;
+  const go = () => {
+    if (!introArmed) return;
+    disarmIntro();
+    runTransition();
+  };
+  const resetIdle = () => { clearTimeout(idleTimer); idleTimer = setTimeout(go, CONFIG.autoAdvanceMs); };
+  armIntro.handlers = { go, resetIdle };
+  addEventListener('keydown', go);
+  addEventListener('click', go);
+  addEventListener('touchstart', go, { passive: true });
+  addEventListener('pointermove', resetIdle, { passive: true });
+  resetIdle();
+  scheduleEchoAutoPlay();
+}
+function disarmIntro() {
+  introArmed = false;
+  clearTimeout(idleTimer);
+  const h = armIntro.handlers;
+  if (!h) return;
+  removeEventListener('keydown', h.go);
+  removeEventListener('click', h.go);
+  removeEventListener('touchstart', h.go);
+  removeEventListener('pointermove', h.resetIdle);
+}
+
+/** Put everything in the Stage 1 pose (no animation). */
+function setIntroState() {
+  state.stage = 1;
+  spin.mode = 'spin';
+  spin.angle = spin.front + 0.7;
+  Object.assign(cam, pose('intro'));
+  fx.dof = 1;
+  renderer.toneMappingExposure = CONFIG.introExposure;
+  gsap.set(veil, { autoAlpha: 1 });
+  screenState.power = 0;
+  pauseVideo();
+  setScreenContent(null);
+  showIntroLogo();
+  gsap.set(hintWrap, { autoAlpha: 1 });
+  gsap.set([header, footer], { autoAlpha: 0, y: 0 });
+  cards.forEach((c) => resetCardToScreen(c));
+  hideProps();
+  cancelReturn(); rot.yaw = 0; rot.vel = 0; rot.down = null; rot.dragging = false; setRotHover(false);
+}
+
+/* =====================================================================
+   TRANSITION (Stage 2) + PROJECTS FLY OUT (Stage 3)
+===================================================================== */
+function runTransition() {
+  if (state.stage !== 1) return;
+  state.stage = 2;
+  state.busy = true;
+  const D = CONFIG.camera.transition;
+  const fin = pose('final');
+  layout = computeLayout();
+  const tl = gsap.timeline({ onComplete: () => { state.busy = false; } });
+  tl.to(hintWrap, { autoAlpha: 0, duration: 0.35, ease: 'power1.out' }, 0);
+  tl.add(flyLogoToHeader(1.3), 0);
+  tl.add(settleTween(D), 0);
+  tl.to(veil, { autoAlpha: 0, duration: 0.9, ease: 'power2.out' }, 0.05);
+  tl.to(fx, { dof: 0, duration: D * 0.8, ease: 'power2.inOut' }, 0);
+  tl.to(renderer, { toneMappingExposure: CONFIG.exposure, duration: 1.2, ease: 'power2.out' }, 0.05);
+  tl.to(cam, { ...fin, duration: D, ease: 'power3.inOut' }, 0);
+  tl.call(playVideo, null, 0.9);
+  tl.to(screenState, { power: 1, duration: 0.8, ease: 'power2.inOut' }, 0.95);
+  // header is fully in by the time the logo lands in it (1.3s)
+  tl.to([header, footer], { autoAlpha: 1, y: 0, duration: 0.55, ease: 'power2.out', stagger: 0.08 }, 0.7);
+  tl.call(() => { state.stage = 3; }, null, D * 0.78);
+  tl.add(flyOutCards(), D * 0.78);
+  tl.call(() => showProps(false), null, D);   // after the monitor has settled
+  return tl;
+}
+
+/** Jump straight to the Stage 3 pose. `fade` = simple fades only (reduced motion, deep link, replay). */
+function showFinalState({ fade = true } = {}) {
+  disarmIntro();
+  state.stage = 3;
+  state.busy = false;
+  spin.mode = 'still';
+  spin.angle = spin.front;
+  Object.assign(cam, pose('final'));
+  fx.dof = 0;
+  playVideo();
+  dockLogoNow();
+  gsap.set(hintWrap, { autoAlpha: 0 });
+  const d = fade ? 0.6 : 0;
+  gsap.to(veil, { autoAlpha: 0, duration: d });
+  gsap.to(renderer, { toneMappingExposure: CONFIG.exposure, duration: d });
+  gsap.to(screenState, { power: 1, duration: d });
+  gsap.fromTo([header, footer], { autoAlpha: fade ? 0 : 1 }, { autoAlpha: 1, duration: d });
+  layout = computeLayout();
+  cards.forEach((c, i) => {
+    placeCard(c, layout.slots[i]);
+    gsap.fromTo(c, { vis: fade ? 0 : 1, labelVis: fade ? 0 : 1 }, { vis: 1, labelVis: 1, duration: d, delay: fade ? 0.1 * i : 0 });
+    c.float = state.reduced ? 0 : 1;
+  });
+  showProps(true);
+}
+
+/* =====================================================================
+   CARDS
+===================================================================== */
+const cards = [];
+const cardMeshes = [];
+const labelsEl = $('#labels');
+let layout = { w: 0.5, slots: [] };
+
+const cardVert = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+const sdf = /* glsl */`float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }`;
+
+// NOTE on color: these shaders keep <colorspace_fragment>. Inside the composer (render target) three.js
+// compiles it as a no-op (linear out), and OutputPass applies AgX + sRGB once at the end.
+function makeCardMaterial(project) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: project._tex }, uTexAspect: { value: project._aspect }, uAspect: { value: CONFIG.cards.aspect },
+      uRadius: { value: 0.06 }, uHover: { value: 0 }, uOpacity: { value: 0 },
+    },
+    vertexShader: cardVert,
+    fragmentShader: /* glsl */`
+      uniform sampler2D uMap; uniform float uTexAspect, uAspect, uRadius, uHover, uOpacity;
+      varying vec2 vUv;
+      ${sdf}
+      void main(){
+        vec2 p = (vUv - .5) * vec2(uAspect, 1.);
+        float d = sdRR(p, vec2(uAspect, 1.) * .5, uRadius);
+        float aa = fwidth(d);                                       // one screen pixel in SDF units
+        float mask = 1. - smoothstep(-aa, aa, d);                   // smooth rounded-corner alpha (no hard cutoff)
+        vec2 s = uAspect > uTexAspect ? vec2(1., uTexAspect / uAspect) : vec2(uAspect / uTexAspect, 1.);
+        vec3 col = texture(uMap, (vUv - .5) * s + .5).rgb * .72;   // capped so covers never blow out
+        col += vec3(.03) * smoothstep(.55, 1., vUv.y);
+        float ring = 1. - smoothstep(aa * .5, aa * 1.5, abs(d + aa));             // ~1px hairline, antialiased
+        col = mix(col, vec3(.95), ring * mix(.15, .6, uHover));                   // border 0.15 -> 0.6 white on hover
+        gl_FragColor = vec4(col, mask * uOpacity);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true,
+    depthTest: false,   // cards always sit in front of the set; never clipped by floor/podium
+  });
+}
+// Drop shadow: one pre-blurred texture (gaussian via canvas filter), shared by all cards. The blurred rect sits
+// well inside the canvas (>3 sigma of transparent margin) so the plane edge is never visible.
+const SHADOW_PLANE = { w: 2.0, h: 2.2 };   // in card widths / card heights
+let _shadowTex = null;
+function shadowTexture() {
+  if (_shadowTex) return _shadowTex;
+  const W = 512, H = Math.round(W * (SHADOW_PLANE.h / CONFIG.cards.aspect) / SHADOW_PLANE.w);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const rw = W / SHADOW_PLANE.w, rh = H / SHADOW_PLANE.h, sigma = rw * 0.075;
+  g.filter = `blur(${sigma}px)`;
+  g.fillStyle = '#000';
+  g.beginPath(); g.roundRect((W - rw) / 2, (H - rh) / 2, rw, rh, rw * 0.06); g.fill();
+  _shadowTex = new THREE.CanvasTexture(cv);
+  return _shadowTex;
+}
+function makeShadowMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: shadowTexture() }, uOpacity: { value: 0 }, uHover: { value: 0 }, uStrength: { value: CONFIG.cards.shadowOpacity } },
+    vertexShader: cardVert,
+    fragmentShader: /* glsl */`
+      uniform sampler2D uMap; uniform float uOpacity, uHover, uStrength; varying vec2 vUv;
+      void main(){
+        // lifted (hovered) card: the shadow spreads a little and gets lighter
+        vec2 uv = (vUv - .5) / (1. + .06 * uHover) + .5;
+        float a = texture2D(uMap, uv).a;
+        gl_FragColor = vec4(0., 0., 0., a * uStrength * (1. - .25 * uHover) * uOpacity);
+      }`,
+    transparent: true, depthWrite: false, depthTest: false,
+  });
+}
+
+function buildCards() {
+  PROJECTS.forEach((p, i) => {
+    const group = new THREE.Group();
+    const inner = new THREE.Group();
+    const mat = makeCardMaterial(p);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1 / CONFIG.cards.aspect), mat);
+    mesh.renderOrder = 11 + i * 2;
+    const shMat = makeShadowMaterial();
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(SHADOW_PLANE.w, SHADOW_PLANE.h / CONFIG.cards.aspect), shMat);
+    shadow.position.set(0.05, -0.1, -0.1);   // card-width units: down/right of the card, soft on every side
+    shadow.renderOrder = 10 + i * 2;
+    inner.add(shadow, mesh);
+    group.add(inner);
+    world.add(group);
+
+    const label = document.createElement('button');
+    label.className = 'card-label';
+    label.type = 'button';
+    label.innerHTML = '<span class="cl-title"></span><span class="cl-cat"></span>';
+    labelsEl.appendChild(label);
+
+    const card = { project: p, group, inner, mesh, shadow, mat, shMat, label, index: i, phase: i * 1.9 + 0.4,
+      vis: 0, labelVis: 0, hover: 0, float: 0, w: 0.5 };
+    mesh.userData.card = card;
+    cardMeshes.push(mesh);
+    cards.push(card);
+
+    label.addEventListener('click', (e) => { e.stopPropagation(); openProject(p.slug); });
+    label.addEventListener('pointerenter', () => setHovered(card));
+    label.addEventListener('pointerleave', () => setHovered(null));
+    label.addEventListener('focus', () => setHovered(card));
+    label.addEventListener('blur', () => setHovered(null));
+  });
+  updateCardLabels();
+}
+
+function updateCardLabels() {
+  cards.forEach((c) => {
+    c.label.querySelector('.cl-title').textContent = c.project.title.toUpperCase();
+    c.label.querySelector('.cl-cat').textContent = L(c.project.category);
+    c.label.setAttribute('aria-label', `${t('project')}: ${c.project.title}, ${L(c.project.category)}`);
+  });
+}
+
+const _ray = new THREE.Vector3();
+/** World point where the ray through NDC (nx, ny) hits the plane z = z. */
+function ndcOnPlaneZ(c, nx, ny, z) {
+  _ray.set(nx, ny, 0.5).unproject(c).sub(c.position).normalize();
+  return c.position.clone().addScaledVector(_ray, (z - c.position.z) / _ray.z);
+}
+
+/** Card size + slots, computed from the FINAL camera frustum (recomputed on resize). */
+function computeLayout() {
+  const n = PROJECTS.length;
+  const cc = CONFIG.cards;
+  const c = poseCamera(pose('final'));
+  const slots = [];
+  let w;
+  if (!state.mobile) {
+    const yN = M.screenCenter.clone().project(c).y;
+    const monN = new THREE.Vector3(M.monHalfW, M.screenCenter.y, 0).project(c).x;     // monitor half-width in NDC
+    const cols = Math.ceil(n / 2);
+    // width: ~widthFrac of viewport each, but never overlapping the monitor and never taller than the view allows
+    let wN = Math.min(cc.widthFrac * 2, 1 - monN - cc.gapFrac * 2 - 0.02);
+    const a = ndcOnPlaneZ(c, 0, yN, cc.z), b = ndcOnPlaneZ(c, wN, yN, cc.z);
+    w = b.x - a.x;
+    const hN = (ndcOnPlaneZ(c, 0, 1, cc.z).y - ndcOnPlaneZ(c, 0, -1, cc.z).y);  // visible height at card depth
+    const maxH = (hN * 0.78) / cols;
+    if (w / cc.aspect > maxH) { w = maxH * cc.aspect; }
+    const wNreal = (w / (b.x - a.x)) * wN;
+    const xN = monN + cc.gapFrac * 2 + wNreal / 2;
+    const h = w / cc.aspect;
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const row = Math.floor(i / 2);
+      const rowsHere = Math.ceil((n - (side < 0 ? 0 : 1)) / 2);
+      const center = ndcOnPlaneZ(c, side * xN, yN, cc.z);
+      const y = center.y + ((rowsHere - 1) / 2 - row) * (h + 0.14);
+      slots.push({ pos: new THREE.Vector3(center.x, y, cc.z), rotY: -side * cc.tiltDeg * DEG, rotX: 0 });
+    }
+  } else {
+    const zA = 0.15, zB = M.pedR + 0.15;
+    const a = ndcOnPlaneZ(c, -cc.mobileWidthFrac, 0, zA), b = ndcOnPlaneZ(c, cc.mobileWidthFrac, 0, zA);
+    w = b.x - a.x;
+    const h = w / cc.aspect;
+    const labelSpace = 0.13;
+    for (let i = 0; i < n; i++) {
+      const level = Math.floor(i / 2);
+      const above = i % 2 === 0;
+      const y = above
+        ? M.monTop + 0.04 + labelSpace + h / 2 + level * (h + labelSpace + 0.04)
+        : M.screenCenter.y - M.screenH / 2 - 0.07 - h / 2 - level * (h + labelSpace + 0.04);
+      slots.push({ pos: new THREE.Vector3(0, y, above ? zA : zB), rotY: 0, rotX: above ? 3 * DEG : -2 * DEG });
+    }
+  }
+  cards.forEach((card) => { card.w = w; });
+  layoutProps();
+  // key-light shadow frustum: podium + monitor + every card slot (corners) with margin, refit on every layout
+  const h2 = w / cc.aspect / 2;
+  fitKeyShadow(slots.flatMap((s) => [s.pos.clone().add(new THREE.Vector3(-w / 2, -h2, 0)), s.pos.clone().add(new THREE.Vector3(w / 2, h2, 0))]));
+  return { w, slots };
+}
+
+function placeCard(c, slot) {
+  c.group.position.copy(slot.pos);
+  c.group.rotation.set(slot.rotX, slot.rotY, 0);
+  c.group.scale.setScalar(1);
+}
+
+function resetCardToScreen(c) {
+  gsap.killTweensOf([c, c.group.position, c.group.rotation, c.group.scale]);
+  c.group.position.set(M.screenCenter.x, M.screenCenter.y, M.screenFrontZ + 0.01);
+  c.group.rotation.set(0, 0, 0);
+  c.group.scale.setScalar(0.08);
+  c.vis = 0; c.labelVis = 0; c.float = 0; c.hover = 0;
+}
+
+function flyOutCards() {
+  const tl = gsap.timeline();
+  cards.forEach((c, i) => {
+    resetCardToScreen(c);
+    const s = layout.slots[i], at = i * 0.15;
+    tl.to(c, { vis: 1, duration: 0.25, ease: 'power1.out' }, at);
+    tl.to(c.group.position, { x: s.pos.x, y: s.pos.y, z: s.pos.z, duration: 1.05, ease: 'back.out(1.4)' }, at);
+    tl.to(c.group.rotation, { x: s.rotX, y: s.rotY, duration: 1.1, ease: 'back.out(1.6)' }, at + 0.05);
+    tl.to(c.group.scale, { x: 1, y: 1, z: 1, duration: 0.95, ease: 'back.out(1.3)' }, at);
+    tl.to(c, { float: 1, duration: 1.2, ease: 'power1.inOut' }, at + 0.8);
+    tl.to(c, { labelVis: 1, duration: 0.5, ease: 'power2.out' }, at + 0.75);
+  });
+  return tl;
+}
+
+function updateCards(dt, time) {
+  const H = CONFIG.cards.hover;
+  cards.forEach((c) => {
+    const f = c.float, h = c.hover;   // c.hover is tweened in setHovered (0.35s power2.out)
+    c.inner.position.y = Math.sin(time * 0.9 + c.phase) * 0.012 * f;
+    c.inner.position.z = H.lift * h;                                     // toward the camera
+    c.inner.rotation.z = Math.sin(time * 0.6 + c.phase) * 0.01 * f;
+    c.inner.rotation.y = pointer.sx * 0.07 * f;
+    c.inner.rotation.x = -pointer.sy * 0.05 * f;
+    c.inner.scale.setScalar(c.w * (1 + (H.scale - 1) * h));
+    c.mat.uniforms.uHover.value = h;
+    c.shMat.uniforms.uHover.value = h;
+    c.mat.uniforms.uOpacity.value = c.vis;
+    c.shMat.uniforms.uOpacity.value = c.vis;
+    c.group.visible = c.vis > 0.001;
+    c.label.classList.toggle('is-hover', state.hovered === c);
+  });
+}
+
+const _v = new THREE.Vector3();
+function updateLabels() {
+  const w = innerWidth, h = innerHeight;
+  const halfH = 0.5 / CONFIG.cards.aspect;
+  // screen y where the cyclorama turns from black floor to white wall (middle of the bend)
+  const R = CONFIG.cyc.radius;
+  const horizonY = (-_v.set(0, M.floorY + R * (1 - Math.SQRT1_2), CONFIG.cyc.bendZ - R * Math.SQRT1_2).project(camera).y * 0.5 + 0.5) * h;
+  cards.forEach((c) => {
+    if (c.labelVis < 0.001) { c.label.style.opacity = 0; c.label.style.pointerEvents = 'none'; return; }
+    c.mesh.updateWorldMatrix(true, false);
+    _v.set(0, -halfH - 0.04, 0).applyMatrix4(c.mesh.matrixWorld).project(camera);
+    const x = (_v.x * 0.5 + 0.5) * w, y = (-_v.y * 0.5 + 0.5) * h;
+    c.label.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, 0)`;
+    c.label.classList.toggle('on-light', y + 20 < horizonY);
+    c.label.style.opacity = c.labelVis.toFixed(3);
+    c.label.style.pointerEvents = c.labelVis > 0.5 ? 'auto' : 'none';
+  });
+}
+
+/* =====================================================================
+   FLOATING PROPS (procedural web-design artifacts) + DUST
+===================================================================== */
+// Placement in NDC of the FINAL camera (x, y) + world depth z; size = fraction of the visible height at that depth.
+// Desktop keeps every prop out of the card columns (|x| 0.38..0.95, y -0.03..0.55) and the screen (|x| < 0.33, y 0.04..0.5).
+const PROP_LAYOUT = {
+  desktop: {
+    grid:     { x: -0.8,  y: 0.7,   z: -3.0, size: 0.068 },   // top row: sized to fit between the 120px safe area and the cards
+    cursor:   { x: -0.3,  y: 0.72,  z: -0.9, size: 0.075 },
+    browser:  { x: 0.08,  y: 0.72,  z: -2.6, size: 0.07 },
+    type:     { x: 0.5,   y: 0.72,  z: -1.3, size: 0.072 },
+    bezier:   { x: -0.62, y: -0.52, z: 0.55, size: 0.12 },
+    swatches: { x: 0.6,   y: -0.48, z: 0.55, size: 0.12 },
+    nib:      { x: 0.87,  y: -0.78, z: 0.9,  size: 0.08 },
+  },
+  mobile: {   // 4 props: beside the card label (between top card and monitor) and beside the podium top
+    cursor:   { x: -0.7,  y: 0.235,  z: -0.4, size: 0.042 },
+    type:     { x: 0.7,   y: 0.235,  z: -0.6, size: 0.038 },
+    grid:     { x: -0.74, y: -0.215, z: -0.2, size: 0.03 },
+    swatches: { x: 0.74,  y: -0.215, z: 0.2,  size: 0.034 },
+  },
+};
+
+// ONE material per finish, shared by every prop (fewer shader programs). Per-part colours live in vertex colours
+// (or instance colours), so each prop is a single merged geometry = one draw call.
+const propMats = {
+  matte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
+  // gloss + glass are MeshStandardMaterial with vertex colours too: same shader program as matte (only uniforms differ),
+  // which saves two heavy MeshPhysical programs (~50 ms each to compile on Firefox/ANGLE)
+  gloss: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: 0.15, envMapIntensity: 1.6 }),
+  // fake frosted glass: no transmission (that adds a full extra scene render every frame)
+  glass: new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.85, roughness: 0.4, envMapIntensity: 1.2 }),
+};
+const PC = { white: '#f4f4f2', ceramic: P.pedestal, light: '#c8c8c6', grey: '#8a8a8c', black: P.ink };
+
+function rrShape(w, h, r) {
+  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+const extrude = (shape, depth, bevel = 0.012) => new THREE.ExtrudeGeometry(shape, {
+  depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 12,
+}).center();
+const _pm = new THREE.Matrix4();
+/** A coloured, non-indexed part ready for mergeGeometries. */
+function part(geo, color, x = 0, y = 0, z = 0, rx = 0, sx = 1) {
+  let g = geo.index ? geo.toNonIndexed() : geo;
+  g.applyMatrix4(_pm.makeRotationX(rx).premultiply(new THREE.Matrix4().makeScale(sx, sx, sx)).setPosition(x, y, z));
+  const c = C(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return g;
+}
+const merged = (parts, mat) => new THREE.Mesh(mergeGeometries(parts), mat);
+function instanced(geo, mat, items) {   // items: [{ m: Matrix4, color }]
+  const m = new THREE.InstancedMesh(part(geo, '#ffffff'), mat, items.length);
+  items.forEach((it, i) => { m.setMatrixAt(i, it.m); m.setColorAt(i, C(it.color)); });
+  m.computeBoundingSphere();
+  return m;
+}
+
+// "Aa" outline: Michroma (SIL OFL) glyphs A + a, pre-converted to an SVG path in font units (2048/em).
+const AA_PATH = 'M64 0L960 1536L1216 1536L2112 0L1888 0L1696 352L480 352L288 0L64 0ZM576 512L1600 512L1088 1408L576 512ZM2952 -22Q2745 -22 2611 -1Q2476 21 2411 94Q2345 167 2345 321Q2345 478 2407 552Q2468 625 2602 647Q2735 669 2952 669Q3128 669 3247 661Q3366 653 3460 633Q3458 766 3442 843Q3426 919 3382 956Q3338 993 3254 1004Q3169 1014 3029 1014Q2869 1014 2779 1007Q2688 1000 2647 982Q2606 964 2596 930Q2585 896 2585 842L2393 842Q2393 950 2423 1016Q2452 1082 2523 1116Q2594 1150 2718 1162Q2841 1174 3029 1174Q3231 1174 3355 1148Q3478 1122 3543 1055Q3607 987 3630 866Q3652 745 3652 554L3652 0L3460 0L3460 79Q3426 43 3366 21Q3306 -1 3207 -12Q3107 -22 2952 -22ZM2952 134Q3123 134 3225 138Q3327 142 3378 160Q3428 178 3444 218Q3460 258 3460 330L3460 507L2952 513Q2817 515 2735 510Q2652 504 2609 486Q2566 467 2552 428Q2537 388 2537 321Q2537 256 2552 218Q2566 180 2609 162Q2652 144 2735 139Q2817 134 2952 134Z';
+function svgPathShapes(d) {
+  const sp = new THREE.ShapePath();
+  const tok = d.match(/[MLQZ]|-?\d+(?:\.\d+)?/g); let i = 0; const n = () => +tok[i++];
+  while (i < tok.length) {
+    const c = tok[i++];
+    if (c === 'M') sp.moveTo(n(), n());
+    else if (c === 'L') sp.lineTo(n(), n());
+    else if (c === 'Q') sp.quadraticCurveTo(n(), n(), n(), n());
+  }
+  return sp.toShapes(false);   // TrueType: outer contours clockwise, counters counter-clockwise
+}
+
+// every builder returns an object roughly 1 unit tall, centred on its origin
+const PROP_BUILDERS = {
+  cursor() {
+    const s = new THREE.Shape();
+    [[0, 0], [0, -0.92], [0.23, -0.71], [0.39, -1.05], [0.53, -0.99], [0.37, -0.66], [0.66, -0.66]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+    s.closePath();
+    // white arrow on a slightly larger, thinner black copy behind it = black outline edge
+    const m = merged([part(extrude(s, 0.1, 0.015), PC.white), part(extrude(s, 0.05, 0.015), PC.black, 0, 0, -0.045, 0, 1.12)], propMats.matte);
+    m.rotation.z = 0.15;
+    return m;
+  },
+  type() {
+    const geo = new THREE.ExtrudeGeometry(svgPathShapes(AA_PATH), { depth: 300, curveSegments: 8, bevelEnabled: true, bevelThickness: 30, bevelSize: 22, bevelSegments: 3 }).center();
+    geo.scale(0.8 / 1536, 0.8 / 1536, 0.8 / 1536);   // cap height 1536 units -> 0.8
+    return new THREE.Mesh(part(geo, PC.black), propMats.gloss);
+  },
+  browser() {
+    const W = 1.5, H = 1.0, f = 0.04;
+    const parts = [part(extrude(rrShape(W, H, 0.08), 0.04, 0.01), '#ffffff')];
+    [0, 1, 2].forEach((i) => parts.push(part(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 20), i === 0 ? PC.black : PC.grey, -W / 2 + 0.1 + i * 0.09, H / 2 - 0.1, f, Math.PI / 2)));
+    parts.push(part(extrude(rrShape(W * 0.55, 0.07, 0.035), 0.012, 0), PC.white, 0.12, H / 2 - 0.1, f));
+    parts.push(part(new THREE.BoxGeometry(W - 0.04, 0.008, 0.01), PC.grey, 0, H / 2 - 0.19, f));
+    return merged(parts, propMats.glass);
+  },
+  bezier() {
+    const a0 = new THREE.Vector3(-0.75, -0.25, 0), c0 = new THREE.Vector3(-0.35, 0.5, 0);
+    const c1 = new THREE.Vector3(0.3, -0.5, 0), a1 = new THREE.Vector3(0.75, 0.25, 0);
+    // sits on the black floor: light-grey path, white anchor squares with a black edge
+    const parts = [part(new THREE.TubeGeometry(new THREE.CubicBezierCurve3(a0, c0, c1, a1), 64, 0.02, 8), PC.light)];
+    [[a0, c0], [a1, c1]].forEach(([a, c]) => {
+      parts.push(part(new THREE.TubeGeometry(new THREE.LineCurve3(a, c), 1, 0.008, 6), PC.grey));
+      parts.push(part(new THREE.BoxGeometry(0.1, 0.1, 0.05), PC.white, a.x, a.y, a.z + 0.01));
+      parts.push(part(new THREE.BoxGeometry(0.13, 0.13, 0.03), PC.black, a.x, a.y, a.z - 0.015));
+      parts.push(part(new THREE.SphereGeometry(0.04, 16, 12), PC.light, c.x, c.y, c.z));
+    });
+    return merged(parts, propMats.matte);
+  },
+  swatches() {
+    const geo = extrude(rrShape(0.55, 0.8, 0.05), 0.03, 0.008);
+    return instanced(geo, propMats.matte, [PC.black, PC.grey, PC.white].map((color, i) => {
+      const a = (1 - i) * 0.26;   // fanned around the bottom edge
+      const m = new THREE.Matrix4().makeRotationZ(a).premultiply(new THREE.Matrix4().makeTranslation(0, -0.35, i * 0.045));
+      return { m: m.multiply(new THREE.Matrix4().makeTranslation(0, 0.35, 0)), color };
+    }));
+  },
+  grid() {
+    return instanced(new THREE.BoxGeometry(0.24, 0.24, 0.24), propMats.matte, Array.from({ length: 9 }, (_, i) => ({
+      m: new THREE.Matrix4().makeTranslation((i % 3 - 1) * 0.33, (Math.floor(i / 3) - 1) * 0.33, 0),
+      color: i % 2 ? PC.white : PC.black,
+    })));
+  },
+  nib() {
+    const s = new THREE.Shape();
+    s.moveTo(0, 0.55); s.lineTo(0.3, 0.05); s.quadraticCurveTo(0.34, -0.2, 0.2, -0.45); s.lineTo(-0.2, -0.45);
+    s.quadraticCurveTo(-0.34, -0.2, -0.3, 0.05); s.closePath();
+    const hole = new THREE.Path(); hole.absarc(0, -0.08, 0.07, 0, Math.PI * 2, true);
+    s.holes.push(hole);
+    // white ceramic: a black nib vanishes on the black floor
+    return merged([part(extrude(s, 0.08, 0.015), PC.ceramic), part(new THREE.BoxGeometry(0.014, 0.5, 0.13), PC.black, 0, 0.27, 0)], propMats.matte);
+  },
+};
+
+const props = [];        // { name, root, inner, base, scale, amp, period, phase, axis, rotAmp, rotPh, rotW, hover, appear, active }
+const propRoots = [];
+let propRng = 7;
+const rnd = () => ((propRng = (propRng * 16807) % 2147483647) / 2147483647);
+const PROP_MIN_SCALE = 1e-4;   // "hidden" props stay visible at ~zero scale so their programs are compiled up front
+
+function buildProps() {
+  Object.entries(PROP_BUILDERS).forEach(([name, build]) => {
+    const p = { name, root: new THREE.Group(), inner: new THREE.Group(), base: new THREE.Vector3(), scale: 1,
+      amp: 0.05 + rnd() * 0.07, period: 5 + rnd() * 4, phase: rnd() * Math.PI * 2,
+      axis: new THREE.Vector3(rnd() - 0.5, 1.5 + rnd(), rnd() - 0.5).normalize(),
+      rotAmp: 0.35 + rnd() * 0.25, rotPh: rnd() * Math.PI * 2, rotW: 0.2 + rnd() * 0.1,   // peak spin = amp*w <= 0.15 rad/s
+      tilt: (rnd() - 0.5) * 0.5, hover: 0, appear: 0, active: false, dist: 3 };
+    p.root.add(p.inner);
+    p.root.scale.setScalar(PROP_MIN_SCALE);
+    p.root.userData.prop = p;
+    try {
+      const obj = build();
+      obj.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.userData.prop = p; } });
+      p.inner.add(obj);
+      world.add(p.root);
+      props.push(p);
+      propRoots.push(p.root);
+    } catch (e) { warn(`Prop "${name}" could not be built (${e.message || e}); skipped.`); }
+  });
+  layoutProps();
+}
+
+// Safe area: props keep >= 120px from the viewport edges (16px on phones, where 120px would push them onto the
+// cards) and stay clear of the header and footer UI. Re-run on every layout / resize.
+const _sv = new THREE.Vector3();
+function propSafeArea() {
+  const W = innerWidth, H = innerHeight, m = state.mobile ? 16 : 120;
+  const hb = header.getBoundingClientRect(), fb = footer.getBoundingClientRect();
+  const top = Math.max(m, (hb.height ? hb.bottom : 0) + 12);
+  const bottom = Math.min(H - m, (fb.height ? fb.top : H) - 12);
+  return { left: m, right: W - m, top, bottom };
+}
+function layoutProps() {
+  if (!props.length) return;
+  const set = state.mobile ? PROP_LAYOUT.mobile : PROP_LAYOUT.desktop;
+  const c = poseCamera(pose('final'));
+  const sa = propSafeArea(), W = innerWidth, H = innerHeight;
+  props.forEach((p) => {
+    const L = set[p.name];
+    p.active = !!L;
+    if (!L) { p.root.visible = false; return; }
+    p.root.visible = true;
+    if (state.stage === 3 && !state.busy && p.appear === 0) p.appear = 1;   // breakpoint switch in the final state
+    // clamp the prop's screen box (approx. 0.65 x its height, incl. sway) into the safe area
+    const half = L.size * H * 0.55;
+    let px = (L.x * 0.5 + 0.5) * W, py = (-L.y * 0.5 + 0.5) * H;
+    px = Math.min(Math.max(px, sa.left + half), sa.right - half);
+    py = Math.min(Math.max(py, sa.top + half), sa.bottom - half);
+    const nx = (px / W) * 2 - 1, ny = -((py / H) * 2 - 1);
+    p.base.copy(ndcOnPlaneZ(c, nx, ny, L.z));
+    const hVis = ndcOnPlaneZ(c, nx, 1, L.z).y - ndcOnPlaneZ(c, nx, -1, L.z).y;
+    p.scale = L.size * hVis;
+    p.dist = c.position.distanceTo(p.base);
+  });
+}
+
+// Appearing only animates numbers (p.appear -> transform, dust uOpacity uniform): no new objects, no material swaps.
+function showProps(fade) {
+  const list = props.filter((p) => p.active);
+  gsap.killTweensOf(list);
+  gsap.killTweensOf(dust.material.uniforms.uOpacity);
+  if (list.length) gsap.delayedCall(0.1 * (list.length - 1) + 0.95, () => { perfMark('props-visible'); requestAnimationFrame(() => reportPerf(renderer)); });
+  list.forEach((p, i) => gsap.fromTo(p, { appear: 0 }, {
+    appear: 1, duration: fade ? 0.6 : 0.9, delay: 0.1 * i, ease: fade ? 'power2.out' : 'back.out(1.7)' }));
+  gsap.to(dust.material.uniforms.uOpacity, { value: 1, duration: 1.2 });
+}
+function hideProps() {
+  props.forEach((p) => { gsap.killTweensOf(p); p.appear = 0; p.hover = 0; });
+  gsap.killTweensOf(dust.material.uniforms.uOpacity);
+  dust.material.uniforms.uOpacity.value = 0;
+}
+
+const _q = new THREE.Quaternion();
+const _Z = new THREE.Vector3(0, 0, 1);
+function updateProps(dt, time) {
+  const still = state.reduced;
+  props.forEach((p) => {
+    if (!p.active) return;
+    if (p.appear < 0.001) { p.root.scale.setScalar(PROP_MIN_SCALE); return; }
+    p.rotPh += dt * p.rotW * (1 + 2 * p.hover) * (still ? 0 : 1);   // hovered: spins faster
+    const bob = still ? 0 : Math.sin((time / p.period) * Math.PI * 2 + p.phase) * p.amp * (state.mobile ? 0.35 : 1);   // tight gaps on phones
+    const par = 0.1 / Math.max(p.dist, 0.5);   // closer = more parallax
+    p.root.position.set(p.base.x + pointer.sx * par, p.base.y + bob - pointer.sy * par * 0.6, p.base.z);
+    p.root.scale.setScalar(Math.max(PROP_MIN_SCALE, p.scale * p.appear * (1 + 0.05 * p.hover)));
+    p.inner.quaternion.setFromAxisAngle(p.axis, Math.sin(p.rotPh) * p.rotAmp);
+    p.inner.quaternion.multiply(_q.setFromAxisAngle(_Z, p.tilt));
+  });
+  dust.userData.fxOn = !state.mobile && dust.material.uniforms.uOpacity.value > 0.001;
+  dust.material.uniforms.uTime.value = time;
+  dust.material.uniforms.uDPR.value = DPR;
+}
+
+let propHovered = null;
+function setPropHover(p) {
+  if (propHovered === p) return;
+  if (propHovered) gsap.to(propHovered, { hover: 0, duration: 0.4, ease: 'power2.out', overwrite: 'auto' });
+  propHovered = p;
+  if (p) gsap.to(p, { hover: 1, duration: 0.4, ease: 'power2.out', overwrite: 'auto' });
+}
+
+// Dust: ~300 points in ONE draw call; all motion in the vertex shader (uTime), no per-frame JS per particle.
+// Colour by screen height: white over the dark floor, black over the white backdrop, blended in between.
+const dust = (() => {
+  const N = CONFIG.props.dust, pos = new Float32Array(N * 3), a = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    pos.set([(rnd() - 0.5) * 3.4, rnd(), -1.2 + rnd() * 2.8], i * 3);
+    // size px (x1.2 x1.15), opacity (0.18..0.42) x1.3 = 0.234..0.546 (clamped at 0.6), seed
+    a.set([(1 + rnd()) * 1.38, Math.min((0.18 + rnd() * 0.24) * 1.3, 0.6), rnd() * 100], i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aData', new THREE.BufferAttribute(a, 3));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uDPR: { value: 1 }, uOpacity: { value: 0 }, uFloorY: { value: 0 }, uH: { value: 1.8 }, uRefDist: { value: 3 } },
+    vertexShader: /* glsl */`
+      attribute vec3 aData; uniform float uTime, uDPR, uFloorY, uH, uRefDist; varying float vA; varying vec3 vCol;
+      void main(){
+        vec3 p = position;
+        float t = uTime * (.018 + .02 * fract(aData.z * 7.13));
+        p.y = uFloorY + mod(p.y * uH + t * uH, uH);                       // slow rise, wraps at the top
+        p.x += sin(uTime * .11 + aData.z) * .06;
+        p.z += cos(uTime * .09 + aData.z * 1.7) * .05;
+        float y01 = (p.y - uFloorY) / uH;
+        vA = aData.y * smoothstep(0., .12, y01) * (1. - smoothstep(.7, 1., y01));
+        vec4 mv = modelViewMatrix * vec4(p, 1.);
+        gl_Position = projectionMatrix * mv;
+        float ndcY = gl_Position.y / gl_Position.w;
+        vCol = mix(vec3(.92), vec3(.03), smoothstep(-.1, .3, ndcY));      // white on the floor -> black on the wall
+        gl_PointSize = clamp(aData.x * uDPR * uRefDist / max(-mv.z, .1), 1., 6.9 * uDPR);   // size attenuation
+      }`,
+    fragmentShader: /* glsl */`
+      uniform float uOpacity; varying float vA; varying vec3 vCol;
+      void main(){
+        float d = length(gl_PointCoord - .5);
+        gl_FragColor = vec4(vCol, vA * uOpacity * (1. - smoothstep(.3, .5, d)));
+      }`,
+    transparent: true, depthWrite: false,
+  });
+  const pts = new THREE.Points(g, m);
+  pts.frustumCulled = false;
+  pts.renderOrder = 5;
+  world.add(pts);
+  fxOnly.push(pts);
+  pts.userData.fxOn = false;
+  return pts;
+})();
+
+/* =====================================================================
+   ROTATABLE PODIUM (final state): drag horizontally on podium/monitor, inertia, then ease back to the front
+===================================================================== */
+const rot = { yaw: 0, vel: 0, pedRest: 0, hit: null, down: null, dragging: false, suppressClick: false, ret: null, hinted: false, over: false };
+const rotHint = $('#rot-hint');
+const ROT = { perPx: 0.006, damping: 0.92, wait: 1.5, back: 1.2, threshold: 5 };
+try { rot.hinted = sessionStorage.getItem('podiumDragged') === '1'; } catch {}
+
+/** Invisible hit cylinder around podium + monitor (never rendered; raycasting ignores .visible). */
+function buildRotHit() {
+  const R = Math.max(M.pedR, M.monHalfW) * 1.05, h = M.monTop - M.floorY;
+  rot.hit = new THREE.Mesh(new THREE.CylinderGeometry(R, R, h, 24, 1));
+  rot.hit.position.set(0, M.floorY + h / 2, 0);
+  rot.hit.visible = false;
+  world.add(rot.hit);
+  rot.pedRest = pedestal ? pedestal.rotation.y : 0;
+}
+function overPodium(x, y) {
+  if (!rot.hit) return false;
+  ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  return raycaster.intersectObject(rot.hit, false).length > 0;
+}
+function cancelReturn() { rot.ret?.kill(); rot.ret = null; gsap.killTweensOf(rot, 'yaw'); }
+function scheduleReturn() {
+  cancelReturn();
+  rot.ret = gsap.delayedCall(ROT.wait, () => {
+    rot.yaw = Math.atan2(Math.sin(rot.yaw), Math.cos(rot.yaw));                 // shortest way back to the front
+    if (state.reduced) rot.yaw = 0;
+    else gsap.to(rot, { yaw: 0, duration: ROT.back, ease: 'power3.inOut' });
+    rot.ret = null;
+  });
+}
+function updateRotation(dt) {
+  if (rot.dragging || !rot.vel) return;
+  rot.yaw += rot.vel * dt * 60;
+  rot.vel *= Math.pow(ROT.damping, dt * 60);                                      // ~0.92 per 60 Hz frame
+  if (Math.abs(rot.vel) < 0.0004) { rot.vel = 0; scheduleReturn(); }
+}
+function setRotHover(on) {
+  if (rot.over === on) return;
+  rot.over = on;
+  canvas.classList.toggle('is-grab', on && !rot.dragging);
+  if (on && !rot.hinted) rotHint.classList.add('on');
+  else if (!on) rotHint.classList.remove('on');
+}
+function placeRotHint() {
+  if (!rotHint.classList.contains('on')) return;
+  _v.set(0, M.floorY, M.pedR + 0.05).project(camera);
+  rotHint.style.transform = `translate3d(${((_v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${((-_v.y * 0.5 + 0.5) * innerHeight + 14).toFixed(1)}px, 0) translate(-50%, 0)`;
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (!interactive() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (pickCard(e.clientX, e.clientY)) return;                                   // drags that start on a card are ignored
+  if (!overPodium(e.clientX, e.clientY)) return;
+  rot.down = { id: e.pointerId, x0: e.clientX, x: e.clientX, t: performance.now() };
+  rot.suppressClick = false;
+});
+canvas.addEventListener('pointermove', (e) => {
+  const d = rot.down;
+  if (!d || e.pointerId !== d.id) return;
+  if (!rot.dragging) {
+    if (Math.abs(e.clientX - d.x0) < ROT.threshold) return;                     // < 5px: still a click/tap
+    rot.dragging = true;
+    cancelReturn();
+    rot.vel = 0;
+    canvas.setPointerCapture?.(e.pointerId);
+    canvas.classList.remove('is-grab'); canvas.classList.add('is-grabbing');
+    setHovered(null); setPropHover(null);
+  }
+  const now = performance.now(), dx = e.clientX - d.x;
+  rot.yaw += dx * ROT.perPx;
+  rot.vel = (dx * ROT.perPx) / Math.max((now - d.t) / 16.67, 0.5);              // rad per 60 Hz frame
+  d.x = e.clientX; d.t = now;
+});
+function endDrag(e) {
+  const d = rot.down;
+  if (!d || e.pointerId !== d.id) return;
+  rot.down = null;
+  if (!rot.dragging) return;
+  rot.dragging = false;
+  rot.suppressClick = true;                                                     // the click that follows is not a card click
+  canvas.classList.remove('is-grabbing');
+  canvas.classList.toggle('is-grab', rot.over);
+  if (performance.now() - d.t > 80) rot.vel = 0;                                // released after holding still
+  if (state.reduced) rot.vel = 0;
+  if (!rot.vel) scheduleReturn();
+  if (!rot.hinted) { rot.hinted = true; rotHint.classList.remove('on'); try { sessionStorage.setItem('podiumDragged', '1'); } catch {} }
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+/* ---------- hover / raycast ---------- */
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const cursorLabel = $('#cursor-label');
+const cursorPos = { x: -200, y: -200 };
+
+function interactive() { return state.stage === 3 && !state.busy && !state.modalProject && !state.overlay; }
+function pickCard(clientX, clientY) {
+  ndc.set((clientX / innerWidth) * 2 - 1, -(clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.intersectObjects(cardMeshes.filter((m) => m.parent.parent.visible), false)[0];
+  return hit ? hit.object.userData.card : null;
+}
+function setHovered(card) {
+  if (state.hovered === card) return;
+  state.hovered = card;
+  const H = CONFIG.cards.hover;
+  cards.forEach((c) => gsap.to(c, { hover: c === card ? 1 : 0, duration: state.reduced ? 0.01 : H.duration, ease: 'power2.out', overwrite: 'auto' }));
+  canvas.classList.toggle('is-hover', !!card);
+  cursorLabel.classList.toggle('on', !!card && !state.coarse && pointer.inside);
+  setScreenContent(card ? card.project : null);
+}
+function updateHover() {
+  if (!interactive()) { setPropHover(null); setRotHover(false); if (state.hovered && !document.activeElement?.classList.contains('card-label')) setHovered(null); return; }
+  if (rot.dragging) return;                                                      // a drag never previews covers
+  if (state.coarse || !pointer.inside) { setPropHover(null); setRotHover(false); return; }
+  const c = pickCard(pointer.px, pointer.py);
+  const overLabel = document.activeElement?.classList.contains('card-label') || labelsEl.matches(':hover');
+  if (c || !overLabel) setHovered(c);
+  // props: hover only (no click action), never while a card is hovered
+  let p = null;
+  if (!state.hovered) {
+    const hit = raycaster.intersectObjects(propRoots.filter((r) => r.visible), true)[0];   // ray already set by pickCard
+    p = hit ? hit.object.userData.prop : null;
+  }
+  setPropHover(p);
+  setRotHover(!c && !p && overPodium(pointer.px, pointer.py));
+}
+function updateCursorLabel() {
+  cursorPos.x += (pointer.px - cursorPos.x) * 0.25;
+  cursorPos.y += (pointer.py - cursorPos.y) * 0.25;
+  cursorLabel.style.transform = `translate3d(${(cursorPos.x + 16).toFixed(1)}px, ${(cursorPos.y + 16).toFixed(1)}px, 0)`;
+}
+
+/* =====================================================================
+   MODAL (project detail) + hash routing
+===================================================================== */
+const modal = $('#modal');
+const modalPanel = $('#modal-panel');
+const modalFlood = $('#modal-flood');
+const previewEl = $('#preview');
+let lastFocus = null;
+
+function openProject(slug) {
+  const target = `#/project/${slug}`;
+  if (location.hash === target) route();
+  else location.hash = target;
+}
+
+function fillModal(p) {
+  $('#modal-kicker').textContent = `${t('project')} ${String(PROJECTS.indexOf(p) + 1).padStart(2, '0')}`;
+  $('#modal-title').textContent = p.title;
+  $('#modal-desc').textContent = L(p.description);
+  const meta = $('#modal-meta');
+  meta.replaceChildren();
+  [['client', p.client || p.title], ['category', L(p.category)], ['year', p.year]].forEach(([k, v]) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span>[${t(k)}]</span>`;
+    li.append(String(v ?? ''));
+    meta.appendChild(li);
+  });
+  const link = $('#modal-link');
+  link.href = p.url;
+  link.textContent = t('visit');
+  let host = p.url;
+  try { host = new URL(p.url).hostname.replace(/^www\./, ''); } catch { /* keep raw */ }
+  $('#pv-url').textContent = host;
+  previewEl.querySelectorAll('.pv-view img').forEach((img) => { img.alt = `${p.title}, ${t(img.closest('.pv-view').dataset.view)}`; });
+}
+
+/* ---------- site preview (browser / phone frame, auto-scrolling full-page screenshot) ----------
+   Auto: 0.8 s after the image loads, translateY (GPU) top -> bottom at ~90 px/s, ease-in-out, 1.5 s pause,
+   back up at 2x speed, 1.5 s pause, loop. Any wheel / drag / touch / scroll hands over to native scrolling
+   (the view is a real scroll container): the current translateY is baked into scrollTop, and auto resumes from
+   there after 4 s without input. Reduced motion: manual scrolling only. */
+const PV = { speed: 90, backSpeed: 180, pause: 1.5, startDelay: 0.8, resumeAfter: 4 };
+const pv = { project: null, mode: 'desktop', tl: null, timer: 0, manual: false, ignoreScrollUntil: 0, drag: null };
+const pvView = (mode = pv.mode) => previewEl.querySelector(`.pv-view[data-view="${mode}"]`);
+const pvImg = (mode) => pvView(mode).querySelector('img');
+
+// Images load only when the modal opens (and the mobile one only when that view is chosen).
+function pvLoad(mode) {
+  const p = pv.project, view = pvView(mode), img = view.querySelector('img');
+  const src = p?.preview?.[mode];
+  if (!src || img.dataset.src === src) return;
+  img.dataset.src = src;
+  view.classList.remove('is-ready');
+  view.classList.add('is-loading');
+  img.onload = () => {
+    if (img.dataset.src !== src) return;
+    view.classList.remove('is-loading');
+    view.classList.add('is-ready');
+    if (mode === pv.mode && pv.project) pvSchedule(PV.startDelay);
+  };
+  img.onerror = () => { warn(`Preview "${src}" missing.`); img.onerror = null; view.classList.remove('is-loading'); };
+  img.src = src;
+}
+
+function pvSetScroll(view, top) { pv.ignoreScrollUntil = performance.now() + 120; view.scrollTop = top; }
+
+// Stop everything and put both views back at the top.
+function pvReset() {
+  clearTimeout(pv.timer);
+  pv.tl?.kill();
+  pv.tl = null;
+  pv.manual = false;
+  pv.drag = null;
+  ['desktop', 'mobile'].forEach((m) => { gsap.killTweensOf(pvImg(m)); gsap.set(pvImg(m), { y: 0 }); pvSetScroll(pvView(m), 0); });
+}
+
+function pvSchedule(delay) {
+  clearTimeout(pv.timer);
+  if (state.reduced || !pv.project) return;
+  pv.timer = setTimeout(pvRun, delay * 1000);
+}
+
+// Continue the loop from wherever the image currently is.
+function pvRun() {
+  if (state.reduced || !pv.project || pv.manual || pv.tl) return;
+  const view = pvView(), img = pvImg();
+  if (!view.classList.contains('is-ready')) return;
+  const dist = img.offsetHeight - view.clientHeight;
+  if (dist < 4) return;
+  const y = gsap.getProperty(img, 'y');
+  const down = (dist + y) / PV.speed;                       // remaining distance to the bottom
+  const tl = gsap.timeline({ onComplete: () => { pv.tl = null; pvRun(); } });
+  if (down > 0.05) tl.to(img, { y: -dist, duration: Math.max(down, 0.6), ease: 'power1.inOut' });
+  tl.to(img, { y: 0, duration: Math.max(dist / PV.backSpeed, 0.6), ease: 'power1.inOut' }, `+=${PV.pause}`)
+    .to({}, { duration: PV.pause });
+  pv.tl = tl;
+}
+
+// User input on the preview: bake translateY into scrollTop once, then let the browser scroll natively.
+function pvInteract() {
+  if (state.reduced || !pv.project) return;
+  if (!pv.manual) {
+    pv.tl?.kill();
+    pv.tl = null;
+    const img = pvImg(), y = gsap.getProperty(img, 'y');
+    gsap.set(img, { y: 0 });
+    pvSetScroll(pvView(), -y);
+    pv.manual = true;
+  }
+  clearTimeout(pv.timer);
+  pv.timer = setTimeout(pvResume, PV.resumeAfter * 1000);
+}
+function pvResume() {
+  if (!pv.project || pv.drag) return;
+  const view = pvView(), top = view.scrollTop;
+  pvSetScroll(view, 0);
+  gsap.set(pvImg(), { y: -top });
+  pv.manual = false;
+  pvRun();
+}
+
+function pvSetMode(mode) {
+  pvReset();
+  pv.mode = mode;
+  previewEl.dataset.mode = mode;
+  previewEl.querySelectorAll('[data-pv]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pv === mode)));
+  if (!pv.project) return;
+  pvLoad(mode);
+  if (pvView(mode).classList.contains('is-ready')) pvSchedule(PV.startDelay);
+}
+
+function pvOpen(p) {
+  if (pv.project !== p) { pv.project = p; pvSetMode('desktop'); }
+}
+function pvClose() {
+  pvReset();
+  pv.project = null;
+}
+
+previewEl.querySelectorAll('[data-pv]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.pv !== pv.mode) pvSetMode(b.dataset.pv); }));
+previewEl.querySelectorAll('.pv-view').forEach((view) => {
+  view.addEventListener('wheel', () => { if (view === pvView()) pvInteract(); }, { passive: true });
+  view.addEventListener('touchstart', () => { if (view === pvView()) pvInteract(); }, { passive: true });
+  view.addEventListener('scroll', () => { if (performance.now() > pv.ignoreScrollUntil && view === pvView()) pvInteract(); }, { passive: true });
+  // mouse drag scrolls the screenshot (touch already scrolls natively)
+  view.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || view !== pvView()) return;
+    pvInteract();
+    pv.drag = { y: e.clientY, top: view.scrollTop, id: e.pointerId };
+    view.setPointerCapture(e.pointerId);
+    view.classList.add('is-dragging');
+  });
+  view.addEventListener('pointermove', (e) => {
+    if (!pv.drag || e.pointerId !== pv.drag.id) return;
+    view.scrollTop = pv.drag.top - (e.clientY - pv.drag.y);
+  });
+  const end = (e) => {
+    if (!pv.drag || e.pointerId !== pv.drag.id) return;
+    pv.drag = null;
+    view.classList.remove('is-dragging');
+    pvInteract();                                            // restart the 4 s idle timer from the release
+  };
+  view.addEventListener('pointerup', end);
+  view.addEventListener('pointercancel', end);
+});
+
+function openModal(p) {
+  if (state.modalProject === p) return;
+  closeOverlay(true);
+  const wasOpen = !!state.modalProject;
+  state.modalProject = p;
+  setHovered(null);
+  cursorLabel.classList.remove('on');
+  fillModal(p);
+  pvOpen(p);
+  setScreenContent(p);
+  if (!wasOpen) lastFocus = document.activeElement;
+  modal.hidden = false;
+  gsap.killTweensOf([modal, modalPanel, modalFlood, '.modal-backdrop']);
+  const content = modalPanel.querySelectorAll('.modal-info > *, .preview');
+  if (state.reduced) {
+    gsap.fromTo(modal, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25 });
+    gsap.set(modalFlood, { autoAlpha: 0 });
+    gsap.set(content, { clearProps: 'all' });
+  } else {
+    gsap.set(modal, { autoAlpha: 1 });
+    gsap.fromTo('.modal-backdrop', { opacity: 0 }, { opacity: 1, duration: 0.4 });
+    gsap.fromTo(modalPanel, { clipPath: 'inset(48% 48% 48% 48% round 24px)', y: 30 },
+      { clipPath: 'inset(0% 0% 0% 0% round 24px)', y: 0, duration: 0.7, ease: 'expo.out', clearProps: 'clipPath' });
+    gsap.fromTo(modalFlood, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.55, delay: 0.38, ease: 'power2.inOut' });
+    gsap.fromTo(content, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.05, delay: 0.5, ease: 'power3.out' });
+  }
+  modalPanel.scrollTop = 0;
+  modal.querySelector('.x-btn').focus({ preventScroll: true });
+  gsap.delayedCall(state.reduced ? 0.3 : 1.0, () => { if (state.modalProject === p) { state.modalCovering = true; setRendering(); } });
+}
+
+function closeModal() {
+  if (!state.modalProject) return;
+  state.modalProject = null;
+  state.modalCovering = false;
+  pvClose();
+  setRendering();
+  setScreenContent(null);
+  gsap.to(modal, {
+    autoAlpha: 0, duration: state.reduced ? 0.15 : 0.3, ease: 'power2.in',
+    onComplete: () => { modal.hidden = true; gsap.set(modal, { clearProps: 'opacity,visibility' }); },
+  });
+  if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+}
+
+function requestCloseModal() {
+  if (location.hash.startsWith('#/project/')) location.hash = '#/';
+  else closeModal();
+}
+
+function parseRoute() {
+  const m = location.hash.match(/^#\/project\/([\w-]+)\/?$/);
+  return m ? m[1] : null;
+}
+
+function route() {
+  if (state.stage === 0) return;  // handled after loading
+  const slug = parseRoute();
+  if (!slug) { closeModal(); return; }
+  const p = PROJECTS.find((x) => x.slug === slug);
+  if (!p) { warn(`Unknown project "${slug}" in URL.`); history.replaceState(null, '', '#/'); closeModal(); return; }
+  if (state.stage < 3) showFinalState({ fade: true });
+  openModal(p);
+}
+addEventListener('hashchange', route);
+
+
+/* =====================================================================
+   UI: header, footer, overlays, clock, i18n, keyboard
+===================================================================== */
+const overlays = { about: $('#overlay-about'), contact: $('#overlay-contact') };
+
+function openOverlay(name) {
+  if (state.modalProject) requestCloseModal();
+  if (state.overlay === name) return;
+  closeOverlay(true);
+  const el = overlays[name];
+  state.overlay = name;
+  setHovered(null);
+  lastFocus = document.activeElement;
+  el.hidden = false;
+  document.querySelectorAll('[data-nav]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.nav === name)));
+  if (state.reduced) gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2 });
+  else {
+    gsap.set(el, { autoAlpha: 1 });
+    gsap.fromTo(el.querySelector('.overlay-backdrop'), { opacity: 0 }, { opacity: 1, duration: 0.35 });
+    gsap.fromTo(el.querySelector('.overlay-panel'), { xPercent: 100 }, { xPercent: 0, duration: 0.6, ease: 'expo.out' });
+    if (name === 'about') {
+      const words = el.querySelectorAll('.about-bio .w');
+      gsap.fromTo(words, { opacity: 0.06, y: 6 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out', stagger: { amount: 1.6 }, delay: 0.25, overwrite: true });
+      gsap.fromTo(el.querySelectorAll('.about-blocks > div'), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.08, delay: 1.1, overwrite: true });
+    }
+  }
+  el.querySelector('.x-btn').focus({ preventScroll: true });
+}
+
+function closeOverlay(instant = false) {
+  const name = state.overlay;
+  if (!name) return;
+  const el = overlays[name];
+  state.overlay = null;
+  document.querySelectorAll('[data-nav]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.nav === 'work')));
+  const done = () => { el.hidden = true; gsap.set(el, { clearProps: 'opacity,visibility' }); };
+  if (instant || state.reduced) { done(); return; }
+  gsap.to(el.querySelector('.overlay-panel'), { xPercent: 100, duration: 0.4, ease: 'power3.in' });
+  gsap.to(el, { autoAlpha: 0, duration: 0.25, delay: 0.2, onComplete: done });
+  if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+}
+
+function pulseCards() {
+  cards.forEach((c, i) => gsap.fromTo(c, { hover: 0 }, { hover: 1, duration: 0.3, delay: i * 0.12, yoyo: true, repeat: 1, ease: 'power2.out' }));
+}
+
+document.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => {
+  const n = b.dataset.nav;
+  if (n === 'work') { closeOverlay(); requestCloseModal(); pulseCards(); }
+  else openOverlay(n);
+}));
+document.querySelector('[data-nav="work"]').setAttribute('aria-current', 'true');
+document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', () => {
+  if (el.closest('#modal')) requestCloseModal(); else closeOverlay();
+}));
+logoEl.addEventListener('click', (e) => {
+  if (state.stage < 3) return;
+  e.preventDefault();
+  closeOverlay();
+  requestCloseModal();
+});
+
+// contact
+$('#email-text').textContent = CONFIG.email;
+$('#ig-text').textContent = '@' + CONFIG.instagram;
+$('#ig-link').href = `https://www.instagram.com/${CONFIG.instagram}/`;
+$('#copy-email').addEventListener('click', async () => {
+  const hint = $('#email-hint');
+  try {
+    await navigator.clipboard.writeText(CONFIG.email);
+  } catch {
+    const ta = Object.assign(document.createElement('textarea'), { value: CONFIG.email });
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch { /* ignore */ }
+    ta.remove();
+  }
+  hint.textContent = t('copied');
+  clearTimeout(hint._t);
+  hint._t = setTimeout(() => { hint.textContent = t('copy'); }, 1800);
+});
+
+// footer
+$('#year').textContent = new Date().getFullYear();
+$('#replay').addEventListener('click', (e) => { e.stopPropagation(); replayIntro(); });
+$('#lang-toggle').addEventListener('click', () => setLang(state.lang === 'en' ? 'cs' : 'en'));
+
+// clock
+const clockEl = $('#clock');
+const clockFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit', hour12: false });
+function updateClock() {
+  const parts = clockFmt.formatToParts(new Date());
+  const hh = parts.find((p) => p.type === 'hour')?.value ?? '--';
+  const mm = parts.find((p) => p.type === 'minute')?.value ?? '--';
+  clockEl.innerHTML = `${t('prague')}<span class="cz"> (CZ)</span> ${hh}<span class="colon">:</span>${mm}`;
+}
+updateClock();
+setInterval(updateClock, 10000);
+
+// i18n
+function setLang(l) {
+  state.lang = STRINGS[l] ? l : 'en';
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-label]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nLabel)));
+  $('#lang-toggle').textContent = state.lang === 'en' ? 'EN / cs' : 'en / CS';
+  cursorLabel.textContent = t('viewProject');
+  updateHintText();
+  updateClock();
+  updateCardLabels();
+  renderAboutBio();
+  if (state.modalProject) fillModal(state.modalProject);
+}
+
+function renderAboutBio() {
+  const bio = $('#about-bio');
+  bio.replaceChildren(...t('aboutBio').split('\n').map((para) => {
+    const el = document.createElement('p');
+    para.split(/\s+/).forEach((word, i) => {
+      if (i) el.append(' ');
+      const w = document.createElement('span');
+      w.className = 'w';
+      w.textContent = word;
+      el.append(w);
+    });
+    return el;
+  }));
+}
+
+function renderSeoList() {
+  $('#sr-projects').replaceChildren(...PROJECTS.map((p) => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = p.url;
+    a.textContent = `${p.title}, ${L(p.category)}`;
+    li.appendChild(a);
+    return li;
+  }));
+}
+
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (state.modalProject) requestCloseModal();
+    else if (state.overlay) closeOverlay();
+  }
+});
+
+addEventListener('pointermove', (e) => {
+  pointer.px = e.clientX; pointer.py = e.clientY; pointer.inside = true;
+  pointer.x = (e.clientX / innerWidth) * 2 - 1;
+  pointer.y = -((e.clientY / innerHeight) * 2 - 1);
+}, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => { pointer.inside = false; pointer.x = pointer.y = 0; cursorLabel.classList.remove('on'); });
+canvas.addEventListener('click', (e) => {
+  if (rot.suppressClick) { rot.suppressClick = false; return; }
+  if (!interactive()) return;
+  const c = pickCard(e.clientX, e.clientY);
+  if (c) openProject(c.project.slug);
+});
+
+const curtain = loaderEl;
+function replayIntro() {
+  if (state.stage === 0) return;
+  disarmIntro();
+  if (state.modalProject) { history.replaceState(null, '', '#/'); closeModal(); }
+  closeOverlay(true);
+  setHovered(null);
+  gsap.killTweensOf([cam, fx, renderer, screenState, veil, hintWrap, header, footer, logo.pose]);
+  if (logo.frontMat) gsap.killTweensOf(logo.frontMat.color);
+  loaderCount.textContent = '';
+  gsap.to(curtain, {
+    autoAlpha: 1, duration: 0.45, ease: 'power2.inOut',
+    onComplete: () => {
+      if (state.reduced) showFinalState({ fade: false });
+      else setIntroState();
+      gsap.to(curtain, {
+        autoAlpha: 0, duration: 0.6, delay: 0.1, ease: 'power2.inOut',
+        onComplete: () => { if (state.stage === 1) armIntro(); },
+      });
+    },
+  });
+}
+
+/* =====================================================================
+   RENDER LOOP + RESIZE + VISIBILITY + PERF
+===================================================================== */
+const clock = new THREE.Clock();
+let elapsed = 0;
+const perf = { frames: 0, t0: 0, fps: 0 };
+
+function updateScreenLight() {
+  const u = screenShader.uniforms.uMix.value;
+  screenState.lightColor.copy(screenState.prevColor).lerp(screenState.curColor, u);
+  screenLight.color.copy(screenState.lightColor);
+  screenLight.intensity = CONFIG.lights.screen * screenLightScale * 3 * screenState.power;
+}
+
+/** Adaptive quality: if the real frame rate stays under 50 fps for 2 s in the final state, drop one level:
+ *  ambient occlusion -> pixel ratio (to 1) -> SMAA. Wall-clock based (tick's dt is clamped, so it can't be used). */
+function setDPR(v) {
+  DPR = v;
+  renderer.setPixelRatio(DPR); composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight);
+  logoR.setPixelRatio(DPR); logoR.setSize(innerWidth, innerHeight, false);
+}
+function perfWatch() {
+  const now = performance.now();
+  if (!perf.t0) { perf.t0 = now; perf.frames = 0; return; }
+  perf.frames++;
+  const span = now - perf.t0;
+  if (span < 2000) return;
+  perf.fps = (perf.frames * 1000) / span;
+  perf.t0 = now; perf.frames = 0;
+  if (state.stage !== 3 || state.busy || state.modalProject || perf.fps >= 50) return;
+  const f = perf.fps.toFixed(0);
+  if (!state.mobile && !fallbacks.has('ao')) { fallbacks.add('ao'); warn(`Low fps (${f}) for 2 s, disabling ambient occlusion.`); }
+  else if (DPR > 1 && !fallbacks.has('dpr')) { fallbacks.add('dpr'); setDPR(1); warn(`Still low fps (${f}), pixel ratio 1.`); }
+  else if (!fallbacks.has('smaa')) { fallbacks.add('smaa'); warn(`Still low fps (${f}), skipping SMAA.`); }
+  else return;
+  applyQuality();
+}
+
+function tick() {
+  renderer.info.reset();   // info.autoReset is off: counts cover every pass of the frame
+  if (!perfLog.firstFrame) { perfLog.firstFrame = true; requestAnimationFrame(() => perfMark('first-frame')); }
+  const dt = Math.min(clock.getDelta(), 1 / 20);
+  elapsed += dt;
+  perfWatch();
+  updateRotation(dt);
+  updateSpin(dt);
+  applyCamera(dt);
+  updateBokeh();
+  updateHover();
+  updateCards(dt, elapsed);
+  updateProps(dt, elapsed);
+  updateBackdrop();
+  updateScreenLight();
+  screenMat.emissiveIntensity = CONFIG.screenMax * screenState.power;
+  screenMat.color.setScalar(SCREEN_ALBEDO * screenState.power);
+  if (screenState.power > 0.001) {
+    screenShader.uniforms.uTime.value = elapsed;
+    renderer.setRenderTarget(screenRT);
+    renderer.render(screenScene, screenCam);
+    renderer.setRenderTarget(null);
+  }
+  renderer.shadowMap.needsUpdate = true;
+  composer.render(dt);
+  renderLogo();
+  updateLabels();
+  placeRotHint();
+  if (!state.coarse) updateCursorLabel();
+}
+
+function onResize() {
+  const w = innerWidth, h = innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, dprCap());
+  renderer.setPixelRatio(DPR);
+  renderer.setSize(w, h, false);
+  composer.setPixelRatio(DPR);
+  composer.setSize(w, h);   // resizes both MSAA targets and every pass (SMAA included) at w*DPR x h*DPR
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  logoR.setPixelRatio(DPR);
+  logoR.setSize(w, h, false);
+  logoCam.aspect = w / h;
+  logoCam.updateProjectionMatrix();
+  const wasMobile = state.mobile;
+  state.mobile = w < CONFIG.mobileBreakpoint;
+  applyQuality();
+  if (state.stage === 0 || state.busy) return;
+  if (state.stage === 1) { Object.assign(cam, pose('intro')); centerLogoPose(); }
+  if (state.stage === 3) {
+    Object.assign(cam, pose('final'));
+    layout = computeLayout();
+    cards.forEach((c, i) => placeCard(c, layout.slots[i]));
+  }
+  if (wasMobile !== state.mobile) info(`Layout switched to ${state.mobile ? 'mobile (stacked, AO/DOF off)' : 'desktop'}.`);
+}
+addEventListener('resize', onResize);
+mqCoarse.addEventListener?.('change', (e) => { state.coarse = e.matches; updateHintText(); });
+mqReduced.addEventListener?.('change', (e) => { state.reduced = e.matches; applyQuality(); });
+
+/** One switch for the render loop: off while the tab is hidden or the project modal is fully open
+ *  (its panel + 62% backdrop cover the scene, a frozen frame behind it is indistinguishable). */
+let rendering = false;
+function setRendering() {
+  const on = state.stage > 0 && !document.hidden && !state.modalCovering;
+  if (on === rendering) return;
+  rendering = on;
+  if (on) { clock.getDelta(); perf.t0 = 0; renderer.setAnimationLoop(tick); if (screenState.power > 0) playVideo(); }
+  else { renderer.setAnimationLoop(null); pauseVideo(); }
+}
+document.addEventListener('visibilitychange', setRendering);
+
+/* =====================================================================
+   BOOT
+===================================================================== */
+/** Card textures are generated (title in the display font + category over a thin grid; light / dark by index).
+ *  They exist immediately so cards can be built and compiled before Stage 1, and are redrawn into the SAME
+ *  Texture once the display font has loaded. The monitor's 21:9 screenshots load in the background. */
+function initCovers() {
+  PROJECTS.forEach((p) => {
+    const img = placeholderCover(p);
+    const tex = new THREE.Texture(img);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // + mipmaps (default) = no shimmer on the tilted cards
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.needsUpdate = true;
+    p._tex = tex;
+    p._aspect = img.width / img.height;
+    p._avg = averageColor(img);
+  });
+}
+async function redrawCardsWithFont() {
+  await Promise.all([document.fonts.load('86px Michroma'), document.fonts.load('28px "IBM Plex Mono"')]).catch(() => {});
+  PROJECTS.forEach((p) => {
+    p._tex.image = placeholderCover(p);
+    p._tex.needsUpdate = true;
+    renderer.initTexture(p._tex);
+  });
+}
+async function loadScreensInBackground() {
+  await Promise.all(PROJECTS.map(async (p) => {
+    if (!p.screen) return;
+    const img = await loadImage(p.screen);
+    if (!img) { warn(`Screen image "${p.screen}" for "${p.title}" not found, the monitor stays on the idle gradient.`); return; }
+    const tex = new THREE.Texture(img);
+    tex.flipY = false;                                   // glTF UV convention (v = 0 at the top)
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.needsUpdate = true;
+    renderer.initTexture(tex);                           // upload now, not on the first hover
+    p._screenTex = tex;
+    p._screenAvg = averageColor(img);
+    if (screenState.current === p) { screenState.current = null; setScreenContent(p); }   // hovered while loading
+  }));
+}
+
+function placeholderCover(p) {
+  const c = document.createElement('canvas');
+  c.width = 1600; c.height = 1000;
+  const g = c.getContext('2d');
+  const i = PROJECTS.indexOf(p);
+  const grd = g.createLinearGradient(0, 0, 1600, 1000);
+  grd.addColorStop(0, i % 2 ? '#0a0a0b' : '#efefef');
+  grd.addColorStop(1, i % 2 ? '#1a1a1c' : '#d8d8d6');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 1600, 1000);
+  g.strokeStyle = i % 2 ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.07)';
+  g.lineWidth = 2;
+  for (let x = 0; x <= 1600; x += 100) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1000); g.stroke(); }
+  for (let y = 0; y <= 1000; y += 100) { g.beginPath(); g.moveTo(0, y); g.lineTo(1600, y); g.stroke(); }
+  g.fillStyle = i % 2 ? '#f2f2f2' : '#0b0b0d';
+  g.font = '86px Michroma, sans-serif';
+  g.textBaseline = 'middle';
+  g.fillText(p.title.toUpperCase(), 110, 500);
+  g.font = '28px "IBM Plex Mono", monospace';
+  g.globalAlpha = 0.6;
+  g.fillText(L(p.category).toUpperCase(), 114, 600);
+  return c;
+}
+
+function loadGLB() {
+  return new Promise((resolve) => {
+    const loader = new GLTFLoader().setDRACOLoader(dracoLoader);
+    loader.load(
+      CONFIG.assets.glb,
+      (gltf) => { progress.glb = 1; resolve(gltf.scene); },
+      (e) => { if (e.lengthComputable && e.total) progress.glb = e.loaded / e.total; },
+      (err) => {
+        warn(`Could not load "${CONFIG.assets.glb}" (${err?.message || err}). Using a placeholder monitor + podium.`);
+        progress.glb = 1;
+        resolve(null);
+      }
+    );
+  });
+}
+
+/** Compile every shader program before Stage 1 is shown: all props, cards, dust and fx-only meshes are forced
+ *  visible (they sit at ~zero scale / zero opacity), compileAsync builds the programs (parallel where the browser
+ *  supports KHR_parallel_shader_compile), then one warm-up frame runs the full post chain + shadow pass. */
+async function warmUp() {
+  const saved = [];
+  const force = (o) => { saved.push([o, o.visible, o.userData.fxOn]); o.visible = true; if (o.userData.fxOn === false) o.userData.fxOn = true; };
+  cards.forEach((c) => force(c.group));
+  PROJECTS.forEach((p) => renderer.initTexture(p._tex));      // upload covers now, not on the first fly-out frame
+  props.forEach((p) => force(p.root));
+  fxOnly.forEach(force);
+  // compile against the composer's render target: programs depend on it (linear HalfFloat output, tone mapping
+  // happens later in OutputPass), so compiling for the canvas would build different, unused variants
+  renderer.setRenderTarget(composer.readBuffer);
+  try { await renderer.compileAsync(scene, camera); } catch { renderer.compile(scene, camera); }
+  perfMark('compile-done');
+  renderer.setRenderTarget(screenRT);
+  renderer.compile(screenScene, screenCam);
+  renderer.setRenderTarget(null);
+  // props sit outside the intro camera's view: without this they'd be culled and the AO pass would compile its
+  // depth/normal variants (instancing) on the first Stage 2 frame instead
+  const culled = [];
+  props.forEach((p) => p.root.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } }));
+  renderer.shadowMap.needsUpdate = true;
+  composer.render(0);
+  culled.forEach((o) => { o.frustumCulled = true; });
+  saved.forEach(([o, v, fxOn]) => { o.visible = v; o.userData.fxOn = fxOn; });
+}
+
+async function boot() {
+  if (!gsap) { console.error('[portfolio] GSAP failed to load.'); return; }
+  setLang(state.lang);
+  renderSeoList();
+  loaderTick();
+  applyQuality();
+  initCovers();                                       // instant placeholders: nothing below waits for cover images
+  const [root] = await Promise.all([loadGLB(), setupLogo()]);   // Stage 1 needs only these two
+  perfMark('glbs-loaded');
+  dracoLoader.dispose();
+  setupModel(root);
+  buildCards();
+  buildProps();
+  buildRotHit();
+  dust.material.uniforms.uFloorY.value = M.floorY;
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+
+  const deepLink = parseRoute() && PROJECTS.some((p) => p.slug === parseRoute());
+  if (deepLink || state.reduced) showFinalState({ fade: false });
+  else setIntroState();
+  if (deepLink) gsap.set([header, footer], { autoAlpha: 1 });
+
+  perfMark('setup-done');
+  await warmUp();
+  perfMark('warmup-done');
+  clock.getDelta();
+  setRendering();
+  // background, while Stage 1 plays: card font redraw, monitor screenshots, the optional idle video
+  redrawCardsWithFont();
+  loadScreensInBackground().catch((e) => warn(`Screens: ${e.message || e}`));
+  setupVideo().catch(() => {});
+  info(`Quality: MSAA x${msaaSamples()}, SMAA ${fx.smaa ? 'on' : 'off'}, AO ${fx.ao ? 'on' : 'off'}, DOF ${fx.bokeh ? 'on' : 'off'}, reflection ${fx.reflection ? 'on' : 'off'}, DPR ${DPR}${IS_FIREFOX ? ' (Firefox cap 1.5)' : ''}.`);
+  if (DEBUG) window.__pf = { THREE, scene, camera, renderer, composer, aoPass, bokehPass, smaaPass, fx, cam, props, dust, key, perf, CONFIG, state, cards, M, fallbacks, pose,
+    logo, logoR, logoScene, logoCam, echoExpand, echoCollapse, renderLogo, cyc, cycUniforms, mirror, rot, pedestal, monitor };
+
+  progress.done = true;
+  await waitForLoaderFull();
+  cancelAnimationFrame(loaderRAF);
+  await new Promise((r) => gsap.to(loaderEl, { autoAlpha: 0, duration: state.reduced ? 0.3 : 0.5, ease: 'power2.inOut', onComplete: r }));
+
+  // reduced motion: the loader fade-out above is the simple fade into the final state
+  if (deepLink) route();
+  else if (state.stage === 1) armIntro();
+}
+
+boot().catch((e) => {
+  console.error('[portfolio] Boot failed:', e);
+  gsap?.to(loaderEl, { autoAlpha: 0, duration: 0.4 });
+});
+</script>
+</body>
+</html>
