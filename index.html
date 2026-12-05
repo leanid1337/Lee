@@ -114,8 +114,12 @@ a{color:inherit}
 .site-header,.site-footer{position:fixed;left:0;right:0;z-index:8;display:flex;align-items:center;justify-content:space-between;
   padding:0 var(--pad);visibility:hidden;opacity:0;text-transform:uppercase}
 /* the header sits over the white back wall -> dark ink; the footer sits over the black floor -> light */
-.site-header{top:var(--hdr-top);color:var(--ink)}
+.site-header{top:calc(var(--hdr-top) + env(safe-area-inset-top));color:var(--ink)}
 .site-footer{bottom:calc(var(--pad) - 4px + env(safe-area-inset-bottom));color:var(--text-dim)}
+.site-header,.site-footer{padding-left:max(var(--pad), env(safe-area-inset-left));padding-right:max(var(--pad), env(safe-area-inset-right))}
+.menu-btn{display:none}
+.site-header,.site-footer{pointer-events:none}
+.site-header > *,.site-footer > *{pointer-events:auto}
 .hdr-left{display:flex;align-items:center;gap:22px}
 .brand-slot{display:block;width:var(--logo-docked-w);height:calc(var(--logo-docked-w) * var(--logo-ratio))}
 .brand-slot img{display:block;width:100%;height:100%;opacity:0}
@@ -224,6 +228,26 @@ a{color:inherit}
 .preview[data-mode="desktop"] .pv-phone{visibility:hidden}
 .preview[data-mode="mobile"] .pv-browser{visibility:hidden}
 
+/* ---------- mobile-only overlays (carousel nav, monitor label, menu) ---------- */
+.m-cards{position:fixed;left:0;right:0;top:0;z-index:4;display:none;align-items:center;justify-content:center;gap:6px;visibility:hidden;opacity:0;pointer-events:none}
+.m-cards > *{pointer-events:auto}
+.m-arrow{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;font-size:16px;color:var(--text);transition:background-color .2s}
+.m-arrow:active{background:rgba(255,255,255,.12)}
+.m-dots{display:flex}
+.m-dot{width:28px;height:44px;display:grid;place-items:center}
+.m-dot::before{content:"";width:7px;height:7px;border-radius:50%;border:1px solid var(--text);box-sizing:border-box;transition:background-color .25s}
+.m-dot[aria-current="true"]::before{background:var(--text)}
+.mon-label{position:fixed;left:0;top:0;z-index:4;display:none;visibility:hidden;pointer-events:none;white-space:nowrap;
+  font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:rgba(11,11,13,.72)}
+.m-menu{position:fixed;inset:0;z-index:25;background:#050505;color:var(--text);display:flex;flex-direction:column;justify-content:center;
+  padding:calc(72px + env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left))}
+.m-menu[hidden]{display:none}
+.m-menu ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.m-menu li button{min-height:56px;width:100%;text-align:left;font-family:var(--display);font-size:clamp(26px,8vw,40px);letter-spacing:.04em;text-transform:uppercase}
+.m-menu li button[aria-current="true"]{text-decoration:underline;text-underline-offset:8px;text-decoration-thickness:1px}
+.m-menu .m-replay{margin-top:28px;min-height:44px;align-self:flex-start;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--text-dim)}
+.m-menu .x-btn{top:calc(var(--hdr-top) + env(safe-area-inset-top));right:max(var(--pad), env(safe-area-inset-right));background:#fff;color:#000;width:44px;height:44px}
+
 /* ---------- responsive ---------- */
 @media (max-width:767px){
   :root{--logo-docked-w:80px}
@@ -231,15 +255,37 @@ a{color:inherit}
   .hdr-left{gap:12px}
   .nav-btn{padding:8px 7px;font-size:11px}
   .hdr-nav{gap:0}
-  .modal{padding:10px;align-items:end}
-  .modal-panel{max-height:92%;border-radius:20px}
-  .modal-grid{grid-template-columns:1fr;padding:18px}
-  .modal .x-btn{top:12px;right:12px}
-  .modal-info{padding-top:8px;order:2}
-  .preview{order:1;margin-top:46px}
   .meta{gap:8px 18px}
 }
+/* MOBILE mode = touch-first OR narrow: menu button, slim footer, 44px targets, full-screen project sheet */
+@media (max-width:767px),(pointer:coarse){
+  .hdr-nav{display:none}
+  .menu-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 12px;margin-right:-12px;
+    text-transform:uppercase;font-size:11px;letter-spacing:.16em;color:var(--ink)}
+  .ftr-btn{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+  #replay,.ftr-sep{display:none}
+  .m-cards{display:flex}
+  .mon-label{display:block}
+  .card-label{min-height:44px}
+  .veil{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.34)}   /* no full-screen blur over WebGL on phones */
+  .x-btn{width:44px;height:44px}
+  .contact-row{min-height:52px}
+  .overlay-panel{padding-top:calc(var(--hdr-top) + 64px + env(safe-area-inset-top));padding-bottom:calc(var(--pad) + env(safe-area-inset-bottom))}
+  .overlay-panel .x-btn{top:calc(var(--hdr-top) + env(safe-area-inset-top))}
+  .modal{padding:0;align-items:stretch;justify-items:stretch}
+  .modal-panel{width:100%;height:100%;max-height:100%;border-radius:0;overflow:hidden;display:flex;flex-direction:column}
+  .modal-grid{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;grid-template-columns:1fr;
+    padding:calc(18px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left))}
+  .modal .x-btn{top:calc(12px + env(safe-area-inset-top));right:max(12px, env(safe-area-inset-right))}
+  .modal-info{padding-top:8px;order:2}
+  .preview{order:1;margin-top:46px}
+  .pv-toggle button{min-height:44px;padding:0 16px}
+  .pv-stage{min-height:min(62vh,560px);display:flex;align-items:center}
+  .pv-browser{width:100%}
+  .btn-live{min-height:48px}
+}
 @media (max-width:420px){ .clock .cz{display:none} }
+@media (max-width:399px){ .clock{display:none} }
 @media (prefers-reduced-motion:reduce){
   .grain,.hint,.clock .colon{animation:none}
   .pv-view.is-loading::after{animation:none}
@@ -280,6 +326,7 @@ a{color:inherit}
     <button class="nav-btn" data-nav="about" data-i18n="about">About</button>
     <button class="nav-btn" data-nav="contact" data-i18n="contact">Contact</button>
   </nav>
+  <button class="menu-btn" id="menu-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-menu" data-i18n="menu">Menu</button>
 </header>
 
 <footer class="site-footer" id="footer">
@@ -290,6 +337,17 @@ a{color:inherit}
     <button class="ftr-btn" id="replay" data-i18n="replay">Replay intro</button>
   </div>
 </footer>
+
+<!-- Mobile menu (full screen) -->
+<div class="m-menu" id="m-menu" hidden role="dialog" aria-modal="true" aria-label="Menu">
+  <button class="x-btn" id="m-menu-close" data-i18n-label="close" aria-label="Close">&#x2715;</button>
+  <ul>
+    <li><button type="button" data-nav="work" data-i18n="work">Work</button></li>
+    <li><button type="button" data-nav="about" data-i18n="about">About</button></li>
+    <li><button type="button" data-nav="contact" data-i18n="contact">Contact</button></li>
+  </ul>
+  <button type="button" class="m-replay" id="m-replay" data-i18n="replay">Replay intro</button>
+</div>
 
 <!-- About -->
 <div class="overlay" id="overlay-about" hidden role="dialog" aria-modal="true" aria-labelledby="about-title">
@@ -356,6 +414,12 @@ a{color:inherit}
 </div>
 
 <div class="cursor-label" id="cursor-label"></div>
+<div class="mon-label" id="mon-label" aria-live="polite"></div>
+<div class="m-cards" id="m-cards">
+  <button type="button" class="m-arrow" id="m-prev" data-i18n-label="prevProject" aria-label="Previous project">&#x2190;</button>
+  <div class="m-dots" id="m-dots"></div>
+  <button type="button" class="m-arrow" id="m-next" data-i18n-label="nextProject" aria-label="Next project">&#x2192;</button>
+</div>
 <div class="rot-hint" id="rot-hint" aria-hidden="true" data-i18n="dragRotate"></div>
 <div class="grain" aria-hidden="true"></div>
 
@@ -444,6 +508,15 @@ const CONFIG = {
   ao: { radius: 0.12, distanceExponent: 1, thickness: 1, scale: 1, samples: 16, blend: 1 },   // GTAOPass (contact darkness)
   bokeh: { aperture: 0.01, maxblur: 0.009, focusRatio: 0.5 },   // focus = ratio * distance to monitor (logo plane)
   msaa: { desktop: 4, mobile: 2 },
+  // MOBILE mode = (pointer: coarse) OR width < 768. The render pipeline is picked once at load ("LITE"):
+  // direct renderer.render() with native MSAA, no composer / shadow maps / spot lights / physical materials.
+  lite: {
+    envIntensity: 0.85, key: 2.1, hemi: 0.55,    // directional key + hemi + env replace the spot rig
+    dust: 120,
+    dprSteps: [2, 1.75, 1.5], fpsLow: 45, fpsHigh: 58, lowSpan: 2000, highSpan: 5000,
+    idleMs: 3000, idleFps: 30,                   // nothing but props/dust moving for 3 s: render at 30 fps
+    fakeShadow: { floor: 0.5, top: 0.42 },
+  },
   // fake floor reflection: mirrored podium, fading with depth below the floor
   reflection: { strength: 0.07, fade: 0.3, roughness: 0.6 },
   // seamless floor -> back wall (one mesh). Grid cells are square in world units, measured along the surface.
@@ -476,13 +549,16 @@ const CONFIG = {
     mobile: {
       refAspect: 0.46,
       intro: { pos: [0, 0.45, 3.2],  target: [0, 0.62, 0], fov: 32 },
-      final: { pos: [0, 0.82, 4.15], target: [0, 0.56, 0], fov: 30 },
+      // portrait: monitor + podium in the upper ~55% of the screen, the active card below
+      final: { pos: [0, 0.55, 4.45], target: [0, 0.02, 0], fov: 30 },
     },
     transition: 1.8,
   },
 
   // ---- project cards ----
-  cards: { aspect: 16 / 10, widthFrac: 0.27, gapFrac: 0.025, tiltDeg: 14, z: 0.3, mobileWidthFrac: 0.8, shadowOpacity: 0.4,
+  cards: { aspect: 16 / 10, widthFrac: 0.27, gapFrac: 0.025, tiltDeg: 14, z: 0.3, shadowOpacity: 0.4,
+    // mobile: one card at a time, ~82% of the viewport wide, the neighbour peeking at the edge
+    mobileWidthFrac: 0.82, mobileMaxH: 0.235, mobileY: -0.36, mobileStep: 1.045, switchDeg: 25, switchDur: 0.45,
     hover: { scale: 1.04, lift: 0.05, duration: 0.35 } },
 };
 
@@ -505,6 +581,7 @@ const PROJECTS = [
     // screenshots: scripts/shoot.mjs. screen = 2560x1080 above the fold for the 3D monitor (its UVs are 21:9);
     // preview = full-page captures for the project modal. The 3D cards are generated (title + category).
     screen: 'assets/projects/lavree-studio-screen.webp?v=0861e9b4',
+    screenMobile: 'assets/projects/lavree-studio-screen-mobile.webp?v=4a6688e6',   // 1280x540, LITE pipeline
     preview: {
       desktop: 'assets/projects/lavree-studio-desktop.webp?v=fce1ddd5',
       mobile: 'assets/projects/lavree-studio-mobile.webp?v=ad00a496',
@@ -522,6 +599,7 @@ const PROJECTS = [
       cs: 'Portfolio pro studio architektury a 3D vizualizací. Velké obrázky, klidná typografie a rychlé načítání, aby vizualizace mluvily samy za sebe.',
     },
     screen: 'assets/projects/ollline-design-screen.webp?v=37edd373',
+    screenMobile: 'assets/projects/ollline-design-screen-mobile.webp?v=c2344aea',
     preview: {
       desktop: 'assets/projects/ollline-design-desktop.webp?v=edca974d',
       mobile: 'assets/projects/ollline-design-mobile.webp?v=879f162c',
@@ -537,6 +615,7 @@ const STRINGS = {
     work: 'Work', about: 'About', contact: 'Contact', replay: 'Replay intro',
     client: 'CLIENT', category: 'CATEGORY', year: 'YEAR', close: 'Close',
     desktop: 'Desktop', mobile: 'Mobile', previewMode: 'Preview size', project: 'Project',
+    menu: 'Menu', prevProject: 'Previous project', nextProject: 'Next project',
     prague: 'PRAGUE', copy: 'Click to copy', copied: 'Copied!',
     aboutTitle: 'About',
     // one paragraph per line; revealed word by word when the panel opens
@@ -559,6 +638,7 @@ const STRINGS = {
     work: 'Práce', about: 'O mně', contact: 'Kontakt', replay: 'Přehrát intro',
     client: 'KLIENT', category: 'KATEGORIE', year: 'ROK', close: 'Zavřít',
     desktop: 'Desktop', mobile: 'Mobil', previewMode: 'Velikost náhledu', project: 'Projekt',
+    menu: 'Menu', prevProject: 'Předchozí projekt', nextProject: 'Další projekt',
     prague: 'PRAHA', copy: 'Klikni pro zkopírování', copied: 'Zkopírováno!',
     aboutTitle: 'O mně',
     aboutBio: [
@@ -582,11 +662,14 @@ const STRINGS = {
 const $ = (s) => document.querySelector(s);
 const mqReduced = matchMedia('(prefers-reduced-motion: reduce)');
 const mqCoarse = matchMedia('(pointer: coarse)');
+const isMobileMode = () => mqCoarse.matches || innerWidth < CONFIG.mobileBreakpoint;
+// Render pipeline, fixed at load (antialias can only be chosen when the WebGL context is created). ?lite=1 / ?lite=0 forces it.
+const LITE = (() => { const q = new URLSearchParams(location.search).get('lite'); return q === null ? isMobileMode() : q !== '0'; })();
 const state = {
   stage: 0,            // 0 loading, 1 intro, 2 transition, 3 projects
   reduced: mqReduced.matches,
   coarse: mqCoarse.matches,
-  mobile: innerWidth < CONFIG.mobileBreakpoint,
+  mobile: isMobileMode(),   // layout mode (live): one-card carousel, portrait camera, mobile UI
   lang: CONFIG.lang,
   hovered: null,
   modalProject: null,
@@ -655,11 +738,18 @@ function waitForLoaderFull() {
    SCENE: renderer, environment, lights
 ===================================================================== */
 const canvas = $('#gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
+// LITE: native MSAA on the canvas (cheap on tile-based mobile GPUs, sharper than post AA). Desktop: MSAA lives in the composer target.
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: LITE, alpha: false, powerPreference: 'high-performance' });
 // Pixel-ratio cap: 2 normally, 1.5 on Firefox (its WebGL path is slower with this post chain), 1 after the fps fallback.
+// LITE: starts at min(dpr, 2) and steps 2 -> 1.75 -> 1.5 (never lower) / back up, see perfWatchLite.
 const IS_FIREFOX = /firefox/i.test(navigator.userAgent);
-const dprCap = () => (fallbacks?.has('dpr') ? 1 : IS_FIREFOX ? 1.5 : 2);
-let DPR = Math.min(window.devicePixelRatio || 1, IS_FIREFOX ? 1.5 : 2);
+const liteDPR = { levels: [], i: 0, goodFor: 0 };
+{
+  const start = Math.min(window.devicePixelRatio || 1, 2);
+  liteDPR.levels = [start, ...CONFIG.lite.dprSteps.filter((v) => v < start - 0.01)];
+}
+const dprCap = () => (LITE ? liteDPR.levels[liteDPR.i] : fallbacks?.has('dpr') ? 1 : IS_FIREFOX ? 1.5 : 2);
+let DPR = LITE ? liteDPR.levels[0] : Math.min(window.devicePixelRatio || 1, IS_FIREFOX ? 1.5 : 2);
 renderer.setPixelRatio(DPR);
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.setClearColor(0x000000, 1);
@@ -667,7 +757,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const TONE = { aces: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping, neutral: THREE.NeutralToneMapping };
 renderer.toneMapping = TONE[CONFIG.toneMapping] ?? THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = CONFIG.exposure;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !LITE;   // LITE: baked blob shadows instead (buildFakeShadows)
 // PCF (not PCFSoft): in r170 only PCFShadowMap honours shadow.radius, which is what makes the penumbra wide and soft
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.info.autoReset = false;
@@ -676,7 +766,16 @@ renderer.shadowMap.autoUpdate = false;   // updated once per frame (not once per
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = CONFIG.envIntensity;
+scene.environmentIntensity = LITE ? CONFIG.lite.envIntensity : CONFIG.envIntensity;
+
+/** MeshPhysicalMaterial on desktop; MeshStandardMaterial (same colour / roughness, no clearcoat) in LITE. */
+const PHYS_ONLY = ['clearcoat', 'clearcoatRoughness', 'specularIntensity', 'specularColor', 'sheen', 'transmission', 'ior', 'thickness'];
+function physicalMat(params) {
+  if (!LITE) return new THREE.MeshPhysicalMaterial(params);
+  const q = { ...params };
+  PHYS_ONLY.forEach((k) => delete q[k]);
+  return new THREE.MeshStandardMaterial(q);
+}
 pmrem.dispose();
 
 const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 80);
@@ -686,14 +785,15 @@ const fxOnly = [];
 
 /* ---------- lighting rig (monochrome) ---------- */
 // dim sky/ground fill: from above it brightens the tops of the podium steps more than their sides
-scene.add(new THREE.HemisphereLight(C(P.hemiSky), C(P.hemiGround), CONFIG.lights.hemi));
+scene.add(new THREE.HemisphereLight(C(P.hemiSky), C(P.hemiGround), LITE ? CONFIG.lite.hemi : CONFIG.lights.hemi));
 
 // warm white key, high front-left: step tops face it more than step sides -> tops read lighter
-const key = new THREE.SpotLight(C(P.key), CONFIG.lights.key, 0, 0.5, 0.9, 2);
+// (LITE: a DirectionalLight from the same spot, no shadow map)
+const key = LITE ? new THREE.DirectionalLight(C(P.key), CONFIG.lite.key) : new THREE.SpotLight(C(P.key), CONFIG.lights.key, 0, 0.5, 0.9, 2);
 key.position.set(-1.1, 4.2, 1.35);
 key.target.position.set(0, 0.3, 0);
-key.castShadow = true;
-{
+key.castShadow = !LITE;
+if (!LITE) {
   const S = CONFIG.shadow;
   const size = innerWidth < CONFIG.mobileBreakpoint ? S.mapMobile : S.mapDesktop;
   key.shadow.mapSize.set(size, size);
@@ -704,11 +804,13 @@ key.castShadow = true;
 scene.add(key, key.target);
 
 // cool white rims from behind-left/right: a thin bright edge that lifts the white podium off the white wall
-const rimL = new THREE.SpotLight(C(P.rim), CONFIG.lights.rim, CONFIG.lights.rimReach, 0.45, 0.7, 2);
-rimL.position.set(-1.6, 1.4, -1.8);
-const rimR = new THREE.SpotLight(C(P.rim), CONFIG.lights.rim, CONFIG.lights.rimReach, 0.45, 0.7, 2);
-rimR.position.set(1.6, 1.4, -1.8);
-[rimL, rimR].forEach((l) => { l.target.position.set(0, 0.3, 0); scene.add(l, l.target); });
+if (!LITE) {
+  const rimL = new THREE.SpotLight(C(P.rim), CONFIG.lights.rim, CONFIG.lights.rimReach, 0.45, 0.7, 2);
+  rimL.position.set(-1.6, 1.4, -1.8);
+  const rimR = new THREE.SpotLight(C(P.rim), CONFIG.lights.rim, CONFIG.lights.rimReach, 0.45, 0.7, 2);
+  rimR.position.set(1.6, 1.4, -1.8);
+  [rimL, rimR].forEach((l) => { l.target.position.set(0, 0.3, 0); scene.add(l, l.target); });
+}
 
 /** Fit the key light's shadow frustum (spot cone + near/far) around everything that must cast/receive: podium, monitor, card slots. */
 const _fitBox = new THREE.Box3(), _fitSphere = new THREE.Sphere();
@@ -726,6 +828,7 @@ function fitKeyShadow(extraPoints = []) {
   const r = _fitSphere.radius + 0.25;                       // margin
   key.target.position.copy(_fitSphere.center);
   key.target.updateMatrixWorld();
+  if (LITE) return;                                         // directional key, no shadow camera
   const d = key.position.distanceTo(_fitSphere.center);
   key.angle = Math.min(Math.asin(Math.min(r / d, 0.99)) + 0.04, Math.PI / 3);
   key.shadow.camera.near = Math.max(0.1, d - r - 0.5);
@@ -736,8 +839,8 @@ function fitKeyShadow(extraPoints = []) {
 
 // Screen acts as a light on the pedestal top (color follows what is on the screen)
 // screen spill: a soft, wide spot from the screen face (cheaper than a RectAreaLight, which needs 70 KB of LTC tables)
-const screenLight = new THREE.SpotLight(0xffffff, 0, 3, 1.05, 1, 2);
-scene.add(screenLight, screenLight.target);
+const screenLight = LITE ? null : new THREE.SpotLight(0xffffff, 0, 3, 1.05, 1, 2);
+if (screenLight) scene.add(screenLight, screenLight.target);
 let screenLightScale = 0.27;   // ~ screen area (m2), set in setupModel
 
 const world = new THREE.Group();
@@ -802,7 +905,7 @@ const cycUniforms = {
   uWallY: { value: new THREE.Vector2(CY.radius, CY.height) }, uWallTop: { value: CY.wallTop },
   uFloorY: { value: 0 },
 };
-const cycMat = new THREE.MeshPhysicalMaterial({
+const cycMat = physicalMat({
   color: 0xffffff, roughness: 0.35, metalness: 0.2, specularIntensity: 0.25, envMapIntensity: 0.06,
   depthWrite: false,   // drawn first; lets the mirrored podium (fake reflection) show "under" the floor
 });
@@ -848,7 +951,7 @@ let mirror = null;
 function buildMirror() {
   if (mirror) { world.remove(mirror); fxOnly.splice(fxOnly.indexOf(mirror), 1); }
   const R = CONFIG.reflection;
-  const mat = new THREE.MeshPhysicalMaterial({
+  const mat = physicalMat({
     color: C(P.pedestal), roughness: R.roughness, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.5,
     transparent: true, depthWrite: false,
   });
@@ -904,8 +1007,41 @@ world.add(contactDecal);
 fxOnly.push(contactDecal);
 
 function updateBackdrop() {
+  if (state.mobile) return;   // no mouse parallax on the grid in mobile mode (no uniform updates)
   // very subtle depth cue: the grid slides a little with the (smoothed) mouse
   cycUniforms.uOffset.value.set(-pointer.sx * CY.parallax, -pointer.sy * CY.parallax);
+}
+
+/** LITE has no shadow map: two baked, pre-blurred radial blobs stand in for the key-light shadows
+ *  (podium on the floor, pushed away from the front-left key; monitor foot on the podium top). */
+function radialBlobTexture() {
+  const S = 256, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  [[0, 1], [0.35, 0.72], [0.62, 0.3], [0.85, 0.07], [1, 0]].forEach(([o, a]) => grd.addColorStop(o, `rgba(0,0,0,${a})`));
+  g.fillStyle = grd;
+  g.fillRect(0, 0, S, S);
+  return new THREE.CanvasTexture(c);
+}
+function buildFakeShadows() {
+  if (!LITE) return;
+  const tex = radialBlobTexture();
+  const blob = (opacity) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2;
+    return m;
+  };
+  const F = CONFIG.lite.fakeShadow;
+  const floor = blob(F.floor);
+  floor.position.set(0.16, M.floorY + 0.002, -0.12);
+  floor.scale.set(M.pedR * 3.2, M.pedR * 2.8, 1);
+  floor.renderOrder = -3.5;
+  const top = blob(F.top);
+  const mb = new THREE.Box3().setFromObject(monitor);
+  top.position.set(0.04, M.pedTop + 0.003, 0);
+  top.scale.setScalar(Math.min((mb.max.x - mb.min.x) * 0.55, M.pedR * 1.4));
+  world.add(floor, top);
 }
 
 /* =====================================================================
@@ -920,43 +1056,46 @@ const setFxVisible = (v) => { for (const o of fxOnly) o.visible = v && o.userDat
 
 // EffectComposer bypasses the canvas MSAA, so the scene render target itself is multisampled
 const msaaSamples = () => (state.mobile ? CONFIG.msaa.mobile : CONFIG.msaa.desktop);
-const composerRT = new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { type: THREE.HalfFloatType, samples: msaaSamples() });
-const composer = new EffectComposer(renderer, composerRT);
+// LITE builds none of this (no composer, AO, DOF, SMAA or OutputPass): tick() calls renderer.render() directly.
+let composer = null, aoPass = null, bokehPass = null, smaaPass = null;
 function syncMSAA() {
+  if (!composer) return;
   const n = msaaSamples();
   [composer.renderTarget1, composer.renderTarget2].forEach((rt) => { if (rt.samples !== n) { rt.samples = n; rt.dispose(); } });
 }
-composer.setPixelRatio(DPR);
-composer.setSize(innerWidth, innerHeight);
-
-const renderPass = new RenderPass(scene, camera);
-const aoPass = new GTAOPass(scene, camera, innerWidth, innerHeight);
-aoPass.updateGtaoMaterial({ radius: CONFIG.ao.radius, distanceExponent: CONFIG.ao.distanceExponent, thickness: CONFIG.ao.thickness, scale: CONFIG.ao.scale, samples: CONFIG.ao.samples });
-aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 16 });
-aoPass.blendIntensity = CONFIG.ao.blend;
-const bokehPass = new BokehPass(scene, camera, { focus: 1, aperture: CONFIG.bokeh.aperture, maxblur: CONFIG.bokeh.maxblur });
-const smaaPass = new SMAAPass(innerWidth * DPR, innerHeight * DPR);   // extra edge AA on top of MSAA
-const outputPass = new OutputPass();
-
-composer.addPass(new HookPass(() => setFxVisible(true)));
-composer.addPass(renderPass);
-composer.addPass(new HookPass(() => setFxVisible(false)));
-composer.addPass(aoPass);
-composer.addPass(bokehPass);
-composer.addPass(new HookPass(() => setFxVisible(true)));
-composer.addPass(smaaPass);
-composer.addPass(outputPass);
+if (!LITE) {
+  const composerRT = new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { type: THREE.HalfFloatType, samples: msaaSamples() });
+  composer = new EffectComposer(renderer, composerRT);
+  composer.setPixelRatio(DPR);
+  composer.setSize(innerWidth, innerHeight);
+  const renderPass = new RenderPass(scene, camera);
+  aoPass = new GTAOPass(scene, camera, innerWidth, innerHeight);
+  aoPass.updateGtaoMaterial({ radius: CONFIG.ao.radius, distanceExponent: CONFIG.ao.distanceExponent, thickness: CONFIG.ao.thickness, scale: CONFIG.ao.scale, samples: CONFIG.ao.samples });
+  aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 16 });
+  aoPass.blendIntensity = CONFIG.ao.blend;
+  bokehPass = new BokehPass(scene, camera, { focus: 1, aperture: CONFIG.bokeh.aperture, maxblur: CONFIG.bokeh.maxblur });
+  smaaPass = new SMAAPass(innerWidth * DPR, innerHeight * DPR);   // extra edge AA on top of MSAA
+  const outputPass = new OutputPass();
+  composer.addPass(new HookPass(() => setFxVisible(true)));
+  composer.addPass(renderPass);
+  composer.addPass(new HookPass(() => setFxVisible(false)));
+  composer.addPass(aoPass);
+  composer.addPass(bokehPass);
+  composer.addPass(new HookPass(() => setFxVisible(true)));
+  composer.addPass(smaaPass);
+  composer.addPass(outputPass);
+}
 
 const fx = { ao: true, bokeh: true, reflection: true, smaa: true, dof: 0 };   // dof 0..1 drives bokeh aperture
 const fallbacks = new Set();
 function applyQuality() {
   const low = state.mobile;   // < 768px: no AO / DOF, MSAA x2, SMAA until fps drops
-  fx.ao = !low && !fallbacks.has('ao');
-  fx.bokeh = !low && !state.reduced;
+  fx.ao = !LITE && !low && !fallbacks.has('ao');
+  fx.bokeh = !LITE && !low && !state.reduced;
   fx.reflection = !fallbacks.has('reflection');
-  fx.smaa = !fallbacks.has('smaa');
-  aoPass.enabled = fx.ao;
-  smaaPass.enabled = fx.smaa;
+  fx.smaa = !LITE && !fallbacks.has('smaa');
+  if (aoPass) aoPass.enabled = fx.ao;
+  if (smaaPass) smaaPass.enabled = fx.smaa;
   if (mirror) mirror.userData.fxOn = fx.reflection;
   syncMSAA();
 }
@@ -968,7 +1107,7 @@ white1.needsUpdate = true;
 // video / a project's 21:9 screenshot) into it every frame. Sampled through the GLB's own UVs (glTF convention:
 // v = 0 at the top), so every source texture is uploaded with flipY = false and drawn without repeat/offset.
 const SCREEN_ASPECT = 2560 / 1080;
-const screenRT = new THREE.WebGLRenderTarget(1280, 540, {
+const screenRT = new THREE.WebGLRenderTarget(LITE ? 1024 : 1280, LITE ? 432 : 540, {
   type: THREE.HalfFloatType, depthBuffer: false,
   generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter,
   wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping,
@@ -982,11 +1121,12 @@ const screenShader = new THREE.ShaderMaterial({
     uPrevIdle: { value: 1 }, uCurIdle: { value: 1 },
     uVideo: { value: white1 }, uHasVideo: { value: 0 }, uVideoAspect: { value: 16 / 9 },
     uScreenAspect: { value: SCREEN_ASPECT },
+    uKen: { value: 0 },   // mobile layout: slow vertical pan of the screenshot (+-4% over 8 s)
     uBrand: { value: C('#242426') }, uDeep: { value: C('#050505') }, uLight: { value: C('#4a4a4c') },   // monochrome idle: black <-> dark grey
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
   fragmentShader: /* glsl */`
-    uniform float uTime, uMix, uPrevIdle, uCurIdle, uHasVideo, uVideoAspect, uScreenAspect;
+    uniform float uTime, uMix, uPrevIdle, uCurIdle, uHasVideo, uVideoAspect, uScreenAspect, uKen;
     uniform sampler2D uPrev, uCur, uVideo;
     uniform vec3 uBrand, uDeep, uLight;
     varying vec2 vUv;
@@ -1009,8 +1149,10 @@ const screenShader = new THREE.ShaderMaterial({
       return c;
     }
     void main(){
-      vec3 a = uPrevIdle > .5 ? idle(vUv) : texture(uPrev, vUv).rgb;   // 21:9 screenshot, 1:1 with the UVs
-      vec3 b = uCurIdle  > .5 ? idle(vUv) : texture(uCur,  vUv).rgb;
+      // 21:9 screenshot, 1:1 with the UVs. Ken Burns (mobile): zoom 1.09 so a +-4% vertical pan never shows an edge.
+      vec2 su = mix(vUv, (vUv - .5) / 1.09 + .5 + vec2(0., .04 * sin(uTime * 6.2831853 / 8.)), uKen);
+      vec3 a = uPrevIdle > .5 ? idle(vUv) : texture(uPrev, su).rgb;
+      vec3 b = uCurIdle  > .5 ? idle(vUv) : texture(uCur,  su).rgb;
       gl_FragColor = vec4(min(mix(a, b, uMix), vec3(1.)), 1.);
     }`,
   depthTest: false, depthWrite: false,
@@ -1048,9 +1190,34 @@ function setScreenContent(project) {
   screenState.mixTween = gsap.to(u.uMix, { value: 1, duration: state.reduced ? 0.2 : 0.4, ease: 'power2.out' });
 }
 
+/** What the monitor shows when nothing is hovered: the active card (mobile), else a project that auto-cycles every 5 s. */
+const screenAuto = { i: 0, call: null };
+function screenDefault() {
+  if (state.stage < 2) return null;
+  return PROJECTS[state.mobile ? carousel.index : screenAuto.i] || null;
+}
+function armScreenCycle() {
+  screenAuto.call?.kill();
+  screenAuto.call = null;
+  if (state.mobile || PROJECTS.length < 2) return;
+  screenAuto.call = gsap.delayedCall(5, () => {
+    if (state.stage === 3 && !state.hovered && !state.modalProject && !state.mobile) {
+      screenAuto.i = (screenAuto.i + 1) % PROJECTS.length;
+      setScreenContent(PROJECTS[screenAuto.i]);
+    }
+    armScreenCycle();
+  });
+}
+function showScreenDefault() {
+  screenShader.uniforms.uKen.value = state.mobile && !state.reduced ? 1 : 0;
+  setScreenContent(screenDefault());
+  armScreenCycle();
+}
+
 /* ---------- video (optional) ---------- */
 let video = null;
 async function setupVideo() {
+  if (LITE) return;   // mobile: the monitor always shows a project, never the idle video
   try {
     const r = await fetch(CONFIG.assets.video, { method: 'HEAD' });
     const type = r.headers.get('content-type') || '';
@@ -1136,7 +1303,7 @@ function setupModel(root) {
   // ---- materials ----
   pedestal.traverse((o) => {
     if (!o.isMesh) return;
-    o.material = new THREE.MeshPhysicalMaterial({
+    o.material = physicalMat({
       name: 'pedestal_mat', color: C(P.pedestal), roughness: 0.45, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4,
     });
     o.castShadow = true; o.receiveShadow = true;
@@ -1206,14 +1373,15 @@ function setupModel(root) {
   contactDecal.scale.setScalar(contactDecal.material.uniforms.uSize.value);
   buildMirror();
   mirror.userData.fxOn = fx.reflection;
+  buildFakeShadows();
 
   // screen light: just in front of the screen, aimed down at the pedestal top / floor in front
   screenLightScale = M.screenW * M.screenH;
-  screenLight.position.set(M.screenCenter.x, M.screenCenter.y, M.screenFrontZ + 0.03);
-  screenLight.target.position.set(0, M.pedTop - 0.3, 2);
+  screenLight?.position.set(M.screenCenter.x, M.screenCenter.y, M.screenFrontZ + 0.03);
+  screenLight?.target.position.set(0, M.pedTop - 0.3, 2);
 
   // AO only around the podium + monitor (keeps the big floor and background clean)
-  aoPass.setSceneClipBox(new THREE.Box3().union(mb).union(pb).expandByScalar(0.25));
+  aoPass?.setSceneClipBox(new THREE.Box3().union(mb).union(pb).expandByScalar(0.25));
 
   screenRT.texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
   info(`Screen ${M.screenW.toFixed(3)} x ${M.screenH.toFixed(3)} m (aspect ${(M.screenW / M.screenH).toFixed(2)}); shows 2560x1080 screenshots through its UVs.`);
@@ -1299,6 +1467,7 @@ function applyCamera(dt) {
 }
 
 function updateBokeh() {
+  if (!bokehPass) return;
   const on = fx.bokeh && fx.dof > 0.002;
   bokehPass.enabled = on;
   if (!on) return;
@@ -1382,7 +1551,7 @@ const logo = {
   pose: { cx: 0, cy: 0, w: 100, fy: 0 },   // px: center, echo_0 width, float offset (up)
   hovered: false, hoveredOnce: false, autoCall: null, holdCall: null, floatTween: null, lastTouch: 0,
 };
-const logoMaterial = (hex) => new THREE.MeshPhysicalMaterial({ color: C(hex), roughness: 0.3, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.2, side: THREE.DoubleSide });
+const logoMaterial = (hex) => physicalMat({ color: C(hex), roughness: 0.3, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.2, side: THREE.DoubleSide });
 
 /** Wrap `obj` so that `front`'s bounding box is centered at the origin and 1 unit wide. */
 function fitLogo(obj, front) {
@@ -1514,7 +1683,7 @@ function killEchoAuto() { logo.autoCall?.kill(); logo.holdCall?.kill(); logo.aut
 function scheduleEchoAutoPlay() {
   killEchoAuto();
   if (!logo.tl || state.reduced) return;
-  const touch = state.coarse;
+  const touch = state.coarse || state.mobile;
   logo.autoCall = gsap.delayedCall(touch ? LG.autoplayTouch : LG.autoplayDesktop, () => {
     if (state.stage !== 1 || logo.hovered || (!touch && logo.hoveredOnce)) return;
     echoExpand();
@@ -1648,6 +1817,7 @@ function setIntroState() {
   gsap.set(veil, { autoAlpha: 1 });
   screenState.power = 0;
   pauseVideo();
+  screenAuto.call?.kill();
   setScreenContent(null);
   showIntroLogo();
   gsap.set(hintWrap, { autoAlpha: 1 });
@@ -1676,6 +1846,7 @@ function runTransition() {
   tl.to(renderer, { toneMappingExposure: CONFIG.exposure, duration: 1.2, ease: 'power2.out' }, 0.05);
   tl.to(cam, { ...fin, duration: D, ease: 'power3.inOut' }, 0);
   tl.call(playVideo, null, 0.9);
+  tl.call(showScreenDefault, null, 0.9);
   tl.to(screenState, { power: 1, duration: 0.8, ease: 'power2.inOut' }, 0.95);
   // header is fully in by the time the logo lands in it (1.3s)
   tl.to([header, footer], { autoAlpha: 1, y: 0, duration: 0.55, ease: 'power2.out', stagger: 0.08 }, 0.7);
@@ -1701,6 +1872,7 @@ function showFinalState({ fade = true } = {}) {
   gsap.to(veil, { autoAlpha: 0, duration: d });
   gsap.to(renderer, { toneMappingExposure: CONFIG.exposure, duration: d });
   gsap.to(screenState, { power: 1, duration: d });
+  showScreenDefault();
   gsap.fromTo([header, footer], { autoAlpha: fade ? 0 : 1 }, { autoAlpha: 1, duration: d });
   layout = computeLayout();
   cards.forEach((c, i) => {
@@ -1716,6 +1888,15 @@ function showFinalState({ fade = true } = {}) {
 ===================================================================== */
 const cards = [];
 const cardMeshes = [];
+// Mobile carousel: one card at a time. lastDir decides on which side the other card waits (2 projects).
+const carousel = { index: 0, lastDir: -1, anim: false, swipe: null, suppressClick: 0 };
+/** Signed slot offset of card i relative to the active card (shortest way round; ties go against lastDir). */
+function slotOffset(i) {
+  const n = cards.length || PROJECTS.length;
+  let o = (((i - carousel.index) % n) + n) % n;
+  if (o > n / 2 || (o === n / 2 && carousel.lastDir > 0)) o -= n;
+  return o;
+}
 const labelsEl = $('#labels');
 let layout = { w: 0.5, slots: [] };
 
@@ -1746,6 +1927,7 @@ function makeCardMaterial(project) {
         float ring = 1. - smoothstep(aa * .5, aa * 1.5, abs(d + aa));             // ~1px hairline, antialiased
         col = mix(col, vec3(.95), ring * mix(.15, .6, uHover));                   // border 0.15 -> 0.6 white on hover
         gl_FragColor = vec4(col, mask * uOpacity);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
     transparent: true,
@@ -1865,18 +2047,16 @@ function computeLayout() {
       slots.push({ pos: new THREE.Vector3(center.x, y, cc.z), rotY: -side * cc.tiltDeg * DEG, rotX: 0 });
     }
   } else {
-    const zA = 0.15, zB = M.pedR + 0.15;
-    const a = ndcOnPlaneZ(c, -cc.mobileWidthFrac, 0, zA), b = ndcOnPlaneZ(c, cc.mobileWidthFrac, 0, zA);
+    // one card centred below the podium (in front of it), ~82% of the viewport wide; the others wait beside it
+    const z = M.pedR + 0.45;
+    // 82% of the width, but never taller than mobileMaxH of the viewport (short screens / browser chrome)
+    const wFrac = Math.min(cc.mobileWidthFrac, (cc.mobileMaxH * innerHeight * cc.aspect) / innerWidth);
+    const a = ndcOnPlaneZ(c, -wFrac, cc.mobileY, z), b = ndcOnPlaneZ(c, wFrac, cc.mobileY, z);
     w = b.x - a.x;
-    const h = w / cc.aspect;
-    const labelSpace = 0.13;
+    const center = ndcOnPlaneZ(c, 0, cc.mobileY, z);
     for (let i = 0; i < n; i++) {
-      const level = Math.floor(i / 2);
-      const above = i % 2 === 0;
-      const y = above
-        ? M.monTop + 0.04 + labelSpace + h / 2 + level * (h + labelSpace + 0.04)
-        : M.screenCenter.y - M.screenH / 2 - 0.07 - h / 2 - level * (h + labelSpace + 0.04);
-      slots.push({ pos: new THREE.Vector3(0, y, above ? zA : zB), rotY: 0, rotX: above ? 3 * DEG : -2 * DEG });
+      const o = slotOffset(i);
+      slots.push({ pos: new THREE.Vector3(center.x + o * w * cc.mobileStep, center.y, z - Math.abs(o) * 0.04), rotY: 0, rotX: -3 * DEG, off: o });
     }
   }
   cards.forEach((card) => { card.w = w; });
@@ -1916,6 +2096,42 @@ function flyOutCards() {
   return tl;
 }
 
+/** Mobile: active card slides + turns out (+-25 deg), the next one slides in from the other side. */
+function switchCard(dir, to) {
+  const n = cards.length;
+  if (!state.mobile || state.stage !== 3 || state.busy || carousel.anim || n < 2 || !interactive()) return;
+  const from = carousel.index;
+  if (to === undefined) to = (from + dir + n) % n;
+  if (to === from) return;
+  carousel.index = to;
+  carousel.lastDir = dir;
+  carousel.anim = true;
+  layout = computeLayout();
+  const cc = CONFIG.cards, D = state.reduced ? 0.01 : cc.switchDur, ease = 'power3.inOut';
+  const out = cards[from], inn = cards[to], step = layout.w * cc.mobileStep, A = cc.switchDeg * DEG;
+  const center = layout.slots[to].pos;
+  setHovered(null);
+  const tl = gsap.timeline({ onComplete: () => {
+    carousel.anim = false;
+    // everyone else settles into the waiting slots (the card that just left glides back to peek)
+    cards.forEach((c, i) => {
+      if (i === to) return;
+      const sl = layout.slots[i];
+      gsap.to(c.group.position, { x: sl.pos.x, y: sl.pos.y, z: sl.pos.z, duration: state.reduced ? 0.01 : 0.35, ease: 'power2.out' });
+      gsap.to(c.group.rotation, { x: sl.rotX, y: sl.rotY, duration: state.reduced ? 0.01 : 0.35, ease: 'power2.out' });
+    });
+  } });
+  gsap.killTweensOf([out.group.position, out.group.rotation, inn.group.position, inn.group.rotation]);
+  tl.to(out.group.position, { x: center.x - dir * step * 1.25, duration: D, ease }, 0);
+  tl.to(out.group.rotation, { y: dir * A, duration: D, ease }, 0);
+  tl.fromTo(inn.group.position, { x: center.x + dir * step * 1.1 }, { x: center.x, y: center.y, z: center.z, duration: D, ease }, 0);
+  tl.fromTo(inn.group.rotation, { y: -dir * A }, { x: layout.slots[to].rotX, y: 0, duration: D, ease }, 0);
+  tl.fromTo(inn, { labelVis: 0 }, { labelVis: 1, duration: D, ease: 'power2.out' }, D * 0.4);
+  showScreenDefault();
+  updateMobileNav();
+  markActive();
+}
+
 function updateCards(dt, time) {
   const H = CONFIG.cards.hover;
   cards.forEach((c) => {
@@ -1923,8 +2139,8 @@ function updateCards(dt, time) {
     c.inner.position.y = Math.sin(time * 0.9 + c.phase) * 0.012 * f;
     c.inner.position.z = H.lift * h;                                     // toward the camera
     c.inner.rotation.z = Math.sin(time * 0.6 + c.phase) * 0.01 * f;
-    c.inner.rotation.y = pointer.sx * 0.07 * f;
-    c.inner.rotation.x = -pointer.sy * 0.05 * f;
+    c.inner.rotation.y = state.mobile ? 0 : pointer.sx * 0.07 * f;
+    c.inner.rotation.x = state.mobile ? 0 : -pointer.sy * 0.05 * f;
     c.inner.scale.setScalar(c.w * (1 + (H.scale - 1) * h));
     c.mat.uniforms.uHover.value = h;
     c.shMat.uniforms.uHover.value = h;
@@ -1942,16 +2158,61 @@ function updateLabels() {
   // screen y where the cyclorama turns from black floor to white wall (middle of the bend)
   const R = CONFIG.cyc.radius;
   const horizonY = (-_v.set(0, M.floorY + R * (1 - Math.SQRT1_2), CONFIG.cyc.bendZ - R * Math.SQRT1_2).project(camera).y * 0.5 + 0.5) * h;
+  let navY = -1;
   cards.forEach((c) => {
-    if (c.labelVis < 0.001) { c.label.style.opacity = 0; c.label.style.pointerEvents = 'none'; return; }
+    const lv = state.mobile && c.index !== carousel.index ? 0 : c.labelVis;
+    if (lv < 0.001) { c.label.style.opacity = 0; c.label.style.pointerEvents = 'none'; return; }
     c.mesh.updateWorldMatrix(true, false);
     _v.set(0, -halfH - 0.04, 0).applyMatrix4(c.mesh.matrixWorld).project(camera);
     const x = (_v.x * 0.5 + 0.5) * w, y = (-_v.y * 0.5 + 0.5) * h;
     c.label.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, 0)`;
     c.label.classList.toggle('on-light', y + 20 < horizonY);
-    c.label.style.opacity = c.labelVis.toFixed(3);
-    c.label.style.pointerEvents = c.labelVis > 0.5 ? 'auto' : 'none';
+    c.label.style.opacity = lv.toFixed(3);
+    c.label.style.pointerEvents = lv > 0.5 ? 'auto' : 'none';
+    if (state.mobile && c.index === carousel.index && layout.slots[c.index]) {
+      const sl = layout.slots[c.index].pos;
+      _v.set(sl.x, sl.y - layout.w / CONFIG.cards.aspect / 2 - 0.04, sl.z).project(camera);
+      navY = (-_v.y * 0.5 + 0.5) * h + c.label.offsetHeight + 2;
+    }
   });
+  updateMobileOverlays(navY);
+}
+
+/* ---------- mobile: arrows + dots under the card, "01 / 02 — TITLE" above the monitor ---------- */
+const mNav = $('#m-cards'), mDots = $('#m-dots'), monLabel = $('#mon-label');
+const pad2 = (n) => String(n).padStart(2, '0');
+function buildMobileNav() {
+  mDots.replaceChildren(...PROJECTS.map((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'm-dot';
+    b.addEventListener('click', () => { if (i !== carousel.index) switchCard(i > carousel.index ? 1 : -1, i); });
+    return b;
+  }));
+  $('#m-prev').addEventListener('click', () => switchCard(-1));
+  $('#m-next').addEventListener('click', () => switchCard(1));
+  updateMobileNav();
+}
+function updateMobileNav() {
+  [...mDots.children].forEach((b, i) => {
+    b.setAttribute('aria-current', String(i === carousel.index));
+    b.setAttribute('aria-label', `${t('project')} ${i + 1}: ${PROJECTS[i].title}`);
+  });
+  const p = PROJECTS[carousel.index];
+  monLabel.textContent = p ? `${pad2(carousel.index + 1)} / ${pad2(PROJECTS.length)} — ${p.title.toUpperCase()}` : '';
+}
+function updateMobileOverlays(navY) {
+  const on = state.mobile && state.stage === 3 && !state.modalProject && cards.length > 0;
+  const vis = on ? (cards[carousel.index]?.labelVis ?? 0) : 0;
+  mNav.style.opacity = navY < 0 ? 0 : vis.toFixed(3);
+  mNav.style.visibility = on && navY >= 0 && vis > 0.01 ? 'visible' : 'hidden';
+  if (navY >= 0) mNav.style.transform = `translate3d(0, ${navY.toFixed(1)}px, 0)`;
+  monLabel.style.visibility = on && screenState.power > 0.5 ? 'visible' : 'hidden';
+  monLabel.style.opacity = on ? Math.min(1, screenState.power).toFixed(3) : 0;
+  if (on && monitor) {
+    _v.set(0, M.monTop, 0).project(camera);
+    monLabel.style.transform = `translate3d(${((_v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${((-_v.y * 0.5 + 0.5) * innerHeight - 12).toFixed(1)}px, 0) translate(-50%, -100%)`;
+  }
 }
 
 /* =====================================================================
@@ -1969,11 +2230,11 @@ const PROP_LAYOUT = {
     swatches: { x: 0.6,   y: -0.48, z: 0.55, size: 0.12 },
     nib:      { x: 0.87,  y: -0.78, z: 0.9,  size: 0.08 },
   },
-  mobile: {   // 4 props: beside the card label (between top card and monitor) and beside the podium top
-    cursor:   { x: -0.7,  y: 0.235,  z: -0.4, size: 0.042 },
-    type:     { x: 0.7,   y: 0.235,  z: -0.6, size: 0.038 },
-    grid:     { x: -0.74, y: -0.215, z: -0.2, size: 0.03 },
-    swatches: { x: 0.74,  y: -0.215, z: 0.2,  size: 0.034 },
+  mobile: {   // 4 props around the monitor / podium (upper 55%), clear of the card below
+    cursor:   { x: -0.8,  y: 0.7,   z: 0.25, size: 0.05 },
+    type:     { x: 0.8,   y: 0.72,  z: 0.1,  size: 0.045 },
+    browser:  { x: 0.8,   y: 0.16,  z: -0.5, size: 0.045 },
+    bezier:   { x: -0.8,  y: 0.1,   z: 0.35, size: 0.06 },
   },
 };
 
@@ -2187,7 +2448,7 @@ function updateProps(dt, time) {
     p.inner.quaternion.setFromAxisAngle(p.axis, Math.sin(p.rotPh) * p.rotAmp);
     p.inner.quaternion.multiply(_q.setFromAxisAngle(_Z, p.tilt));
   });
-  dust.userData.fxOn = !state.mobile && dust.material.uniforms.uOpacity.value > 0.001;
+  dust.userData.fxOn = dust.material.uniforms.uOpacity.value > 0.001;
   dust.material.uniforms.uTime.value = time;
   dust.material.uniforms.uDPR.value = DPR;
 }
@@ -2244,13 +2505,14 @@ const dust = (() => {
   world.add(pts);
   fxOnly.push(pts);
   pts.userData.fxOn = false;
+  if (LITE) g.setDrawRange(0, CONFIG.lite.dust);
   return pts;
 })();
 
 /* =====================================================================
    ROTATABLE PODIUM (final state): drag horizontally on podium/monitor, inertia, then ease back to the front
 ===================================================================== */
-const rot = { yaw: 0, vel: 0, pedRest: 0, hit: null, down: null, dragging: false, suppressClick: false, ret: null, hinted: false, over: false };
+const rot = { yaw: 0, vel: 0, pedRest: 0, hit: null, down: null, dragging: false, suppressClick: 0, ret: null, hinted: false, over: false };
 const rotHint = $('#rot-hint');
 const ROT = { perPx: 0.006, damping: 0.92, wait: 1.5, back: 1.2, threshold: 5 };
 try { rot.hinted = sessionStorage.getItem('podiumDragged') === '1'; } catch {}
@@ -2298,14 +2560,32 @@ function placeRotHint() {
   _v.set(0, M.floorY, M.pedR + 0.05).project(camera);
   rotHint.style.transform = `translate3d(${((_v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${((-_v.y * 0.5 + 0.5) * innerHeight + 14).toFixed(1)}px, 0) translate(-50%, 0)`;
 }
+/** Mobile: screen-space band of the active card (full width, card height + a little) = swipe area. */
+function inCardBand(y) {
+  if (!state.mobile || !layout.slots.length) return false;
+  const s = layout.slots[carousel.index];
+  if (!s) return false;
+  const h = layout.w / CONFIG.cards.aspect;
+  const top = _v.set(s.pos.x, s.pos.y + h / 2, s.pos.z).project(camera).y, bot = _v.set(s.pos.x, s.pos.y - h / 2, s.pos.z).project(camera).y;
+  const yTop = (-top * 0.5 + 0.5) * innerHeight, yBot = (-bot * 0.5 + 0.5) * innerHeight;
+  return y >= yTop - 16 && y <= yBot + 16;
+}
+const SWIPE = { threshold: 40, velocity: 0.45, tap: 5 };   // px, px/ms, px
 canvas.addEventListener('pointerdown', (e) => {
   if (!interactive() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (inCardBand(e.clientY)) {                                                  // card area: swipe / tap, never the podium
+    carousel.swipe = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: 0 };
+    carousel.suppressClick = 0;
+    return;
+  }
   if (pickCard(e.clientX, e.clientY)) return;                                   // drags that start on a card are ignored
   if (!overPodium(e.clientX, e.clientY)) return;
   rot.down = { id: e.pointerId, x0: e.clientX, x: e.clientX, t: performance.now() };
-  rot.suppressClick = false;
+  rot.suppressClick = 0;
 });
 canvas.addEventListener('pointermove', (e) => {
+  const sw = carousel.swipe;
+  if (sw && e.pointerId === sw.id) { sw.moved = Math.max(sw.moved, Math.hypot(e.clientX - sw.x0, e.clientY - sw.y0)); return; }
   const d = rot.down;
   if (!d || e.pointerId !== d.id) return;
   if (!rot.dragging) {
@@ -2322,13 +2602,31 @@ canvas.addEventListener('pointermove', (e) => {
   rot.vel = (dx * ROT.perPx) / Math.max((now - d.t) / 16.67, 0.5);              // rad per 60 Hz frame
   d.x = e.clientX; d.t = now;
 });
+function endSwipe(e) {
+  const sw = carousel.swipe;
+  if (!sw || e.pointerId !== sw.id) return false;
+  carousel.swipe = null;
+  const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0, v = dx / Math.max(performance.now() - sw.t0, 1);
+  const moved = Math.max(sw.moved, Math.hypot(dx, dy));
+  if (e.type === 'pointercancel') return true;
+  if (moved <= SWIPE.tap) {
+    // a tap. Handled here rather than in 'click': after a touch drag, browsers do not always synthesize the click
+    if (e.pointerType !== 'mouse') { carousel.suppressClick = performance.now() + 700; cardTap(e.clientX, e.clientY); }
+    return true;
+  }
+  carousel.suppressClick = performance.now() + 400;                             // any drag: never a tap (expires: touch drags may fire no click)
+  const horizontal = Math.abs(dx) > Math.abs(dy);
+  if (horizontal && (Math.abs(dx) >= SWIPE.threshold || (Math.abs(v) >= SWIPE.velocity && Math.abs(dx) > 12))) switchCard(dx < 0 ? 1 : -1);
+  return true;
+}
 function endDrag(e) {
+  if (endSwipe(e)) return;
   const d = rot.down;
   if (!d || e.pointerId !== d.id) return;
   rot.down = null;
   if (!rot.dragging) return;
   rot.dragging = false;
-  rot.suppressClick = true;                                                     // the click that follows is not a card click
+  rot.suppressClick = performance.now() + 400;                                  // the click that follows is not a card click
   canvas.classList.remove('is-grabbing');
   canvas.classList.toggle('is-grab', rot.over);
   if (performance.now() - d.t > 80) rot.vel = 0;                                // released after holding still
@@ -2359,12 +2657,13 @@ function setHovered(card) {
   cards.forEach((c) => gsap.to(c, { hover: c === card ? 1 : 0, duration: state.reduced ? 0.01 : H.duration, ease: 'power2.out', overwrite: 'auto' }));
   canvas.classList.toggle('is-hover', !!card);
   cursorLabel.classList.toggle('on', !!card && !state.coarse && pointer.inside);
-  setScreenContent(card ? card.project : null);
+  if (card) setScreenContent(card.project);
+  else showScreenDefault();   // hover ended: back to the active / auto-cycled project, timer restarts
 }
 function updateHover() {
   if (!interactive()) { setPropHover(null); setRotHover(false); if (state.hovered && !document.activeElement?.classList.contains('card-label')) setHovered(null); return; }
   if (rot.dragging) return;                                                      // a drag never previews covers
-  if (state.coarse || !pointer.inside) { setPropHover(null); setRotHover(false); return; }
+  if (state.coarse || state.mobile || !pointer.inside) { setPropHover(null); setRotHover(false); return; }
   const c = pickCard(pointer.px, pointer.py);
   const overLabel = document.activeElement?.classList.contains('card-label') || labelsEl.matches(':hover');
   if (c || !overLabel) setHovered(c);
@@ -2515,7 +2814,7 @@ function pvSetMode(mode) {
 }
 
 function pvOpen(p) {
-  if (pv.project !== p) { pv.project = p; pvSetMode('desktop'); }
+  if (pv.project !== p) { pv.project = p; pvSetMode(state.mobile ? 'mobile' : 'desktop'); }
 }
 function pvClose() {
   pvReset();
@@ -2576,6 +2875,7 @@ function openModal(p) {
     gsap.fromTo(content, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.05, delay: 0.5, ease: 'power3.out' });
   }
   modalPanel.scrollTop = 0;
+  modalPanel.querySelector('.modal-grid').scrollTop = 0;
   modal.querySelector('.x-btn').focus({ preventScroll: true });
   gsap.delayedCall(state.reduced ? 0.3 : 1.0, () => { if (state.modalProject === p) { state.modalCovering = true; setRendering(); } });
 }
@@ -2586,7 +2886,7 @@ function closeModal() {
   state.modalCovering = false;
   pvClose();
   setRendering();
-  setScreenContent(null);
+  showScreenDefault();
   gsap.to(modal, {
     autoAlpha: 0, duration: state.reduced ? 0.15 : 0.3, ease: 'power2.in',
     onComplete: () => { modal.hidden = true; gsap.set(modal, { clearProps: 'opacity,visibility' }); },
@@ -2662,7 +2962,28 @@ function pulseCards() {
   cards.forEach((c, i) => gsap.fromTo(c, { hover: 0 }, { hover: 1, duration: 0.3, delay: i * 0.12, yoyo: true, repeat: 1, ease: 'power2.out' }));
 }
 
+/* ---------- mobile menu ---------- */
+const mMenu = $('#m-menu'), menuBtn = $('#menu-btn');
+function openMenu() {
+  if (state.modalProject) requestCloseModal();
+  closeOverlay(true);
+  mMenu.hidden = false;
+  menuBtn.setAttribute('aria-expanded', 'true');
+  gsap.fromTo(mMenu, { autoAlpha: 0 }, { autoAlpha: 1, duration: state.reduced ? 0.01 : 0.3 });
+  gsap.fromTo(mMenu.querySelectorAll('li, .m-replay'), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: state.reduced ? 0.01 : 0.45, stagger: 0.05, ease: 'power3.out' });
+  $('#m-menu-close').focus({ preventScroll: true });
+}
+function closeMenu() {
+  if (mMenu.hidden) return;
+  menuBtn.setAttribute('aria-expanded', 'false');
+  gsap.to(mMenu, { autoAlpha: 0, duration: state.reduced ? 0.01 : 0.2, onComplete: () => { mMenu.hidden = true; } });
+}
+menuBtn.addEventListener('click', openMenu);
+$('#m-menu-close').addEventListener('click', () => { closeMenu(); menuBtn.focus({ preventScroll: true }); });
+$('#m-replay').addEventListener('click', () => { closeMenu(); replayIntro(); });
+
 document.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => {
+  closeMenu();
   const n = b.dataset.nav;
   if (n === 'work') { closeOverlay(); requestCloseModal(); pulseCards(); }
   else openOverlay(n);
@@ -2757,7 +3078,8 @@ function renderSeoList() {
 
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (state.modalProject) requestCloseModal();
+    if (!mMenu.hidden) closeMenu();
+    else if (state.modalProject) requestCloseModal();
     else if (state.overlay) closeOverlay();
   }
 });
@@ -2769,11 +3091,17 @@ addEventListener('pointermove', (e) => {
 }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => { pointer.inside = false; pointer.x = pointer.y = 0; cursorLabel.classList.remove('on'); });
 canvas.addEventListener('click', (e) => {
-  if (rot.suppressClick) { rot.suppressClick = false; return; }
-  if (!interactive()) return;
-  const c = pickCard(e.clientX, e.clientY);
-  if (c) openProject(c.project.slug);
+  const now = performance.now();
+  if (now < rot.suppressClick || now < carousel.suppressClick) { rot.suppressClick = carousel.suppressClick = 0; return; }
+  cardTap(e.clientX, e.clientY);
 });
+function cardTap(x, y) {
+  if (!interactive()) return;
+  const c = pickCard(x, y);
+  if (!c) return;
+  if (state.mobile && c.index !== carousel.index) { switchCard(slotOffset(c.index) > 0 ? 1 : -1, c.index); return; }   // tap on the peeking card
+  openProject(c.project.slug);
+}
 
 const curtain = loaderEl;
 function replayIntro() {
@@ -2808,6 +3136,7 @@ const perf = { frames: 0, t0: 0, fps: 0 };
 function updateScreenLight() {
   const u = screenShader.uniforms.uMix.value;
   screenState.lightColor.copy(screenState.prevColor).lerp(screenState.curColor, u);
+  if (!screenLight) return;
   screenLight.color.copy(screenState.lightColor);
   screenLight.intensity = CONFIG.lights.screen * screenLightScale * 3 * screenState.power;
 }
@@ -2816,8 +3145,54 @@ function updateScreenLight() {
  *  ambient occlusion -> pixel ratio (to 1) -> SMAA. Wall-clock based (tick's dt is clamped, so it can't be used). */
 function setDPR(v) {
   DPR = v;
-  renderer.setPixelRatio(DPR); composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(DPR);
+  renderer.setSize(innerWidth, innerHeight, false);
+  if (composer) { composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight); }
   logoR.setPixelRatio(DPR); logoR.setSize(innerWidth, innerHeight, false);
+}
+
+/** LITE pixel ratio: average fps < 45 over 2 s -> one step down (2 -> 1.75 -> 1.5, never lower);
+ *  > 58 fps for 5 s -> one step back up. Idle (30 fps throttled) frames are not measured. */
+function perfWatchLite(now, idle) {
+  const Q = CONFIG.lite;
+  if (idle || state.stage === 0 || state.modalProject || state.overlay) { perf.t0 = 0; return; }
+  // each stage starts with one-off work (shader compiles, texture uploads): give it 1.5 s before measuring
+  if (perf.stage !== state.stage) { perf.stage = state.stage; perf.graceUntil = now + 1500; perf.t0 = 0; }
+  if (now < perf.graceUntil) return;
+  // a single long frame is a hitch (upload, GC), not sustained load: restart the window instead of counting it
+  if (perf.t0 && now - perf.prev > 200) perf.t0 = 0;
+  perf.prev = now;
+  if (!perf.t0) { perf.t0 = now; perf.frames = 0; return; }
+  perf.frames++;
+  const span = now - perf.t0;
+  if (span < Q.lowSpan) return;
+  perf.fps = (perf.frames * 1000) / span;
+  perf.t0 = now; perf.frames = 0;
+  const L = liteDPR;
+  if (perf.fps < Q.fpsLow) {
+    L.goodFor = 0;
+    if (L.i < L.levels.length - 1) {
+      L.i++; setDPR(L.levels[L.i]);
+      info(`Low fps (${perf.fps.toFixed(0)}) for 2 s, pixel ratio -> ${DPR}.`);
+    }
+  } else if (perf.fps > Q.fpsHigh) {
+    L.goodFor += span;
+    if (L.goodFor >= Q.highSpan && L.i > 0) {
+      L.i--; L.goodFor = 0; setDPR(L.levels[L.i]);
+      info(`Steady ${perf.fps.toFixed(0)} fps for 5 s, pixel ratio -> ${DPR}.`);
+    }
+  } else L.goodFor = 0;
+}
+
+/** LITE idle throttle: after 3 s with no input, no transition, no drag and no card switch, only props / dust /
+ *  the slow screen pan move, so the loop renders every other frame (30 fps). Any input restores 60 fps. */
+const act = { last: performance.now(), lastRender: 0 };
+const markActive = () => { act.last = performance.now(); };
+['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'].forEach((t) => addEventListener(t, markActive, { passive: true, capture: true }));
+function liteIdle(now) {
+  if (!LITE || state.stage !== 3 || state.busy || rot.dragging || rot.vel || carousel.anim) { act.last = Math.max(act.last, now - CONFIG.lite.idleMs + 400); return false; }
+  if (screenState.mixTween?.isActive() || gsap.isTweening(rot)) return false;
+  return now - act.last > CONFIG.lite.idleMs;
 }
 function perfWatch() {
   const now = performance.now();
@@ -2836,12 +3211,15 @@ function perfWatch() {
   applyQuality();
 }
 
-function tick() {
+function tick(now = performance.now()) {
+  const idle = liteIdle(now);
+  if (idle && now - act.lastRender < 1000 / CONFIG.lite.idleFps - 4) return;   // frame skip
+  act.lastRender = now;
   renderer.info.reset();   // info.autoReset is off: counts cover every pass of the frame
   if (!perfLog.firstFrame) { perfLog.firstFrame = true; requestAnimationFrame(() => perfMark('first-frame')); }
   const dt = Math.min(clock.getDelta(), 1 / 20);
   elapsed += dt;
-  perfWatch();
+  if (LITE) perfWatchLite(now, idle); else perfWatch();
   updateRotation(dt);
   updateSpin(dt);
   applyCamera(dt);
@@ -2859,8 +3237,13 @@ function tick() {
     renderer.render(screenScene, screenCam);
     renderer.setRenderTarget(null);
   }
-  renderer.shadowMap.needsUpdate = true;
-  composer.render(dt);
+  if (composer) {
+    renderer.shadowMap.needsUpdate = true;
+    composer.render(dt);
+  } else {
+    setFxVisible(true);
+    renderer.render(scene, camera);
+  }
   renderLogo();
   updateLabels();
   placeRotHint();
@@ -2872,8 +3255,10 @@ function onResize() {
   DPR = Math.min(window.devicePixelRatio || 1, dprCap());
   renderer.setPixelRatio(DPR);
   renderer.setSize(w, h, false);
-  composer.setPixelRatio(DPR);
-  composer.setSize(w, h);   // resizes both MSAA targets and every pass (SMAA included) at w*DPR x h*DPR
+  if (composer) {
+    composer.setPixelRatio(DPR);
+    composer.setSize(w, h);   // resizes both MSAA targets and every pass (SMAA included) at w*DPR x h*DPR
+  }
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   logoR.setPixelRatio(DPR);
@@ -2881,7 +3266,7 @@ function onResize() {
   logoCam.aspect = w / h;
   logoCam.updateProjectionMatrix();
   const wasMobile = state.mobile;
-  state.mobile = w < CONFIG.mobileBreakpoint;
+  state.mobile = isMobileMode();
   applyQuality();
   if (state.stage === 0 || state.busy) return;
   if (state.stage === 1) { Object.assign(cam, pose('intro')); centerLogoPose(); }
@@ -2889,11 +3274,12 @@ function onResize() {
     Object.assign(cam, pose('final'));
     layout = computeLayout();
     cards.forEach((c, i) => placeCard(c, layout.slots[i]));
+    if (wasMobile !== state.mobile) showScreenDefault();
   }
   if (wasMobile !== state.mobile) info(`Layout switched to ${state.mobile ? 'mobile (stacked, AO/DOF off)' : 'desktop'}.`);
 }
 addEventListener('resize', onResize);
-mqCoarse.addEventListener?.('change', (e) => { state.coarse = e.matches; updateHintText(); });
+mqCoarse.addEventListener?.('change', (e) => { state.coarse = e.matches; updateHintText(); onResize(); });
 mqReduced.addEventListener?.('change', (e) => { state.reduced = e.matches; applyQuality(); });
 
 /** One switch for the render loop: off while the tab is hidden or the project modal is fully open
@@ -2938,9 +3324,10 @@ async function redrawCardsWithFont() {
 }
 async function loadScreensInBackground() {
   await Promise.all(PROJECTS.map(async (p) => {
-    if (!p.screen) return;
-    const img = await loadImage(p.screen);
-    if (!img) { warn(`Screen image "${p.screen}" for "${p.title}" not found, the monitor stays on the idle gradient.`); return; }
+    const src = LITE ? p.screenMobile || p.screen : p.screen;
+    if (!src) return;
+    const img = await loadImage(src);
+    if (!img) { warn(`Screen image "${src}" for "${p.title}" not found, the monitor stays on the idle gradient.`); return; }
     const tex = new THREE.Texture(img);
     tex.flipY = false;                                   // glTF UV convention (v = 0 at the top)
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -2958,8 +3345,10 @@ async function loadScreensInBackground() {
 
 function placeholderCover(p) {
   const c = document.createElement('canvas');
-  c.width = 1600; c.height = 1000;
+  const k = LITE ? 1024 / 1600 : 1;                   // LITE: card textures max 1024 px
+  c.width = Math.round(1600 * k); c.height = Math.round(1000 * k);
   const g = c.getContext('2d');
+  g.scale(k, k);
   const i = PROJECTS.indexOf(p);
   const grd = g.createLinearGradient(0, 0, 1600, 1000);
   grd.addColorStop(0, i % 2 ? '#0a0a0b' : '#efefef');
@@ -3008,7 +3397,7 @@ async function warmUp() {
   fxOnly.forEach(force);
   // compile against the composer's render target: programs depend on it (linear HalfFloat output, tone mapping
   // happens later in OutputPass), so compiling for the canvas would build different, unused variants
-  renderer.setRenderTarget(composer.readBuffer);
+  renderer.setRenderTarget(composer ? composer.readBuffer : null);
   try { await renderer.compileAsync(scene, camera); } catch { renderer.compile(scene, camera); }
   perfMark('compile-done');
   renderer.setRenderTarget(screenRT);
@@ -3018,8 +3407,8 @@ async function warmUp() {
   // depth/normal variants (instancing) on the first Stage 2 frame instead
   const culled = [];
   props.forEach((p) => p.root.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } }));
-  renderer.shadowMap.needsUpdate = true;
-  composer.render(0);
+  if (composer) { renderer.shadowMap.needsUpdate = true; composer.render(0); }
+  else { setFxVisible(true); renderer.render(scene, camera); }
   culled.forEach((o) => { o.frustumCulled = true; });
   saved.forEach(([o, v, fxOn]) => { o.visible = v; o.userData.fxOn = fxOn; });
 }
@@ -3036,6 +3425,7 @@ async function boot() {
   dracoLoader.dispose();
   setupModel(root);
   buildCards();
+  buildMobileNav();
   buildProps();
   buildRotHit();
   dust.material.uniforms.uFloorY.value = M.floorY;
@@ -3056,9 +3446,10 @@ async function boot() {
   redrawCardsWithFont();
   loadScreensInBackground().catch((e) => warn(`Screens: ${e.message || e}`));
   setupVideo().catch(() => {});
-  info(`Quality: MSAA x${msaaSamples()}, SMAA ${fx.smaa ? 'on' : 'off'}, AO ${fx.ao ? 'on' : 'off'}, DOF ${fx.bokeh ? 'on' : 'off'}, reflection ${fx.reflection ? 'on' : 'off'}, DPR ${DPR}${IS_FIREFOX ? ' (Firefox cap 1.5)' : ''}.`);
+  info(LITE ? `Quality: LITE (direct render, native MSAA, no shadow maps / post), DPR ${DPR}, dust ${CONFIG.lite.dust}.` : `Quality: MSAA x${msaaSamples()}, SMAA ${fx.smaa ? 'on' : 'off'}, AO ${fx.ao ? 'on' : 'off'}, DOF ${fx.bokeh ? 'on' : 'off'}, reflection ${fx.reflection ? 'on' : 'off'}, DPR ${DPR}${IS_FIREFOX ? ' (Firefox cap 1.5)' : ''}.`);
+  info(`Mode: layout ${state.mobile ? 'MOBILE' : 'desktop'}, pipeline ${LITE ? 'LITE' : 'full'}.`);
   if (DEBUG) window.__pf = { THREE, scene, camera, renderer, composer, aoPass, bokehPass, smaaPass, fx, cam, props, dust, key, perf, CONFIG, state, cards, M, fallbacks, pose,
-    logo, logoR, logoScene, logoCam, echoExpand, echoCollapse, renderLogo, cyc, cycUniforms, mirror, rot, pedestal, monitor };
+    logo, logoR, logoScene, logoCam, echoExpand, echoCollapse, renderLogo, cyc, cycUniforms, mirror, rot, pedestal, monitor, LITE, liteDPR, act, carousel, setScreenContent, screenState, setDPR };
 
   progress.done = true;
   await waitForLoaderFull();

@@ -1,6 +1,6 @@
 // Generates project screenshots for the portfolio (local tooling, not deployed).
 //   cd scripts && npm i && npx playwright install chromium && node shoot.mjs [slug]
-// Output: ../assets/projects/<slug>-screen.webp (2560x1080, 3D monitor), <slug>-desktop.webp, <slug>-mobile.webp (full page)
+// Output: ../assets/projects/<slug>-screen.webp (2560x1080, 3D monitor), <slug>-screen-mobile.webp (1280x540), <slug>-desktop.webp, <slug>-mobile.webp (full page)
 import { chromium } from 'playwright';
 import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
@@ -177,7 +177,9 @@ async function shootScreen(browser, site) {
     }
     if (strip) console.warn(`  warning: ${site.slug} screen: white strip still present after retry`);
     await sharp(png).webp({ quality: 82 }).toFile(path.join(OUT, `${site.slug}-screen.webp`));
-    console.log(`${site.slug} screen: 2560x1080${resizeAfterLoad ? ' (resized after load)' : ''}`);
+    // mobile variant for the LITE pipeline: same capture at half size
+    await sharp(png).resize(1280, 540).webp({ quality: 82 }).toFile(path.join(OUT, `${site.slug}-screen-mobile.webp`));
+    console.log(`${site.slug} screen: 2560x1080 + 1280x540${resizeAfterLoad ? ' (resized after load)' : ''}`);
     await ctx.close();
     return;
   }
