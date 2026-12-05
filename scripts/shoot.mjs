@@ -20,25 +20,29 @@ const SITES = [
       document.head.append(st);
     },
   },
+  { slug: 'sadlovsky-flowers', url: 'https://sadlovskyflowers.vercel.app/' },
 ];
 const MAX_H = 6000;
 const QUALITY = 80;
 
 const COOKIE_TEXT = /^(accept( all)?|allow( all)?|agree|i agree|got it|ok|okay|přijmout( vše)?|souhlasím|povolit( vše)?|rozumím|akceptovat)$/i;
 
+const withTimeout = (promise, ms) => Promise.race([promise, new Promise((r) => setTimeout(() => r(null), ms))]);
+const CLICKABLE = 'button, [role="button"], a';
+
+// One bounded evaluate per frame (texts + visibility at once): some third-party frames never answer, and
+// per-element locator calls on them used to hang the run until the renderer crashed.
 async function dismissCookies(page) {
   for (const frame of page.frames()) {
-    const buttons = frame.locator('button, [role="button"], a');
-    const n = Math.min(await buttons.count().catch(() => 0), 200);
-    for (let i = 0; i < n; i++) {
-      const b = buttons.nth(i);
-      const txt = ((await b.innerText().catch(() => '')) || '').trim();
-      if (txt && COOKIE_TEXT.test(txt) && await b.isVisible().catch(() => false)) {
-        await b.click({ timeout: 2000 }).catch(() => {});
-        await page.waitForTimeout(400);
-        return true;
-      }
-    }
+    const idx = await withTimeout(frame.evaluate(([sel, src]) => {
+      const re = new RegExp(src, 'i');
+      return [...document.querySelectorAll(sel)].slice(0, 200)
+        .findIndex((e) => re.test((e.innerText || '').trim()) && e.getClientRects().length > 0);
+    }, [CLICKABLE, COOKIE_TEXT.source]).catch(() => -1), 3000);
+    if (idx === null || idx < 0) continue;
+    await frame.locator(CLICKABLE).nth(idx).click({ timeout: 2000 }).catch(() => {});
+    await page.waitForTimeout(400);
+    return true;
   }
   return false;
 }

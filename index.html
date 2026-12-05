@@ -137,6 +137,20 @@ a{color:inherit}
 .ftr-right{display:flex;gap:4px;align-items:center}
 .ftr-btn{color:var(--text)}
 .ftr-sep{opacity:.4}
+/* desktop ring: step indicator (footer centre) + edge arrows at card height */
+.ring-nav{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;font-variant-numeric:tabular-nums;letter-spacing:.18em}
+.ring-dots{display:flex;gap:6px}
+.ring-dots i{width:5px;height:5px;border-radius:50%;border:1px solid currentColor;opacity:.6;transition:background-color .25s,opacity .25s}
+.ring-dots i.on{background:currentColor;opacity:1}
+/* white fill + black icon + soft shadow: readable on the light wall and on the dark floor alike */
+.ring-arrow{position:fixed;top:0;z-index:7;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:17px;line-height:1;
+  color:#0b0b0d;background:#fff;border:0;box-shadow:0 2px 10px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06);cursor:pointer;
+  opacity:0;visibility:hidden;pointer-events:auto;transition:opacity .3s,visibility .3s,transform .2s,box-shadow .2s}
+.ring-arrow.prev{left:max(24px, env(safe-area-inset-left))}
+.ring-arrow.next{right:max(24px, env(safe-area-inset-right))}
+.ring-arrow.on{opacity:1;visibility:visible}
+.ring-arrow:hover{box-shadow:0 4px 16px rgba(0,0,0,.26),0 0 0 1px rgba(0,0,0,.08)}
+.ring-arrow:focus-visible{outline:2px solid #0b0b0d;outline-offset:3px}
 
 /* ---------- card labels (DOM, positioned from 3D) ---------- */
 .card-label{position:absolute;left:0;top:0;pointer-events:auto;text-align:center;opacity:0;color:var(--text);
@@ -194,6 +208,7 @@ a{color:inherit}
 .meta li{display:flex;flex-direction:column;gap:4px;font-size:15px}
 .meta span{font-family:var(--ui);font-size:10px;letter-spacing:.14em;color:#7a7a84}
 .modal-desc{font-size:16px;line-height:1.6;color:#2a2a30;margin:0}
+.modal-note{margin:-6px 0 0;font-family:var(--ui);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8a8a92}
 .btn-live{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:999px;background:var(--ink);
   color:#fff;text-decoration:none;font-family:var(--ui);font-size:12px;letter-spacing:.1em;text-transform:uppercase;transition:transform .3s var(--ease-out),background-color .3s}
 .btn-live:hover{transform:translateY(-2px);background:#3a3a40}
@@ -268,6 +283,7 @@ a{color:inherit}
   #replay,.ftr-sep{display:none}
   .m-cards{display:flex}
   .mon-label{display:block}
+  .ring-nav,.ring-arrow{display:none}
   .card-label{min-height:44px}
   .veil{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.34)}   /* no full-screen blur over WebGL on phones */
   .x-btn{width:44px;height:44px}
@@ -333,6 +349,7 @@ a{color:inherit}
 
 <footer class="site-footer" id="footer">
   <span>&copy; <span id="year"></span></span>
+  <div class="ring-nav" id="ring-nav" aria-live="polite"><span id="ring-count"></span><span class="ring-dots" id="ring-dots" aria-hidden="true"></span></div>
   <div class="ftr-right">
     <button class="ftr-btn" id="lang-toggle" aria-label="Switch language"></button>
     <span class="ftr-sep">/</span>
@@ -394,6 +411,7 @@ a{color:inherit}
         <ul class="meta" id="modal-meta"></ul>
         <p class="modal-desc" id="modal-desc"></p>
         <a class="btn-live" id="modal-link" target="_blank" rel="noopener"></a>
+        <p class="modal-note" id="modal-note" hidden></p>
       </div>
       <div class="preview" id="preview" data-mode="desktop">
         <div class="pv-toggle" role="group" data-i18n-label="previewMode" aria-label="Preview">
@@ -423,6 +441,8 @@ a{color:inherit}
   <button type="button" class="m-arrow" id="m-next" data-i18n-label="nextProject" aria-label="Next project">&#x2192;</button>
 </div>
 <div class="rot-hint" id="rot-hint" aria-hidden="true" data-i18n="dragRotate"></div>
+<button class="ring-arrow prev" id="ring-prev" type="button" data-i18n-label="ringPrev" aria-label="Previous projects">&#x2190;</button>
+<button class="ring-arrow next" id="ring-next" type="button" data-i18n-label="ringNext" aria-label="Next projects">&#x2192;</button>
 <div class="grain" aria-hidden="true"></div>
 
 <div class="loader" id="loader" role="status" aria-live="polite">
@@ -503,7 +523,9 @@ const CONFIG = {
   introExposure: 0.55,
   envIntensity: 0.4,
   // desktop monitor: idle gradient until a card is hovered. idleHint: faint "HOVER A PROJECT" over the idle screen
-  monitor: { screenBrightness: 0.92, glassOpacity: 0.08, idleHint: false, hintText: 'HOVER A PROJECT', hintOpacity: 0.35 },
+  monitor: { screenBrightness: 0.92, glassOpacity: 0.08, idleHint: false, hintText: 'HOVER A PROJECT', hintOpacity: 0.35,
+    // pixel-glitch trail under the cursor (desktop only). Original pink look: edgeColor '#ff3d8a', coreColor '#ffd1e6'
+    glitch: { enabled: true, coreColor: '#ffffff', edgeColor: '#9a9a9a', res: [96, 40], fade: 0.92, radius: 4, stretch: 1.2, smear: 0.08, inDur: 0.2, outDur: 0.6 } },
   lights: { key: 26, rim: 9, rimReach: 4, hemi: 0.35, screen: 1.0 },
   shadow: { mapDesktop: 4096, mapMobile: 2048, radius: 6, bias: -0.0005, normalBias: 0.02 },
   contactRing: { opacity: 0.25, shadow: 0.55 },
@@ -559,6 +581,10 @@ const CONFIG = {
   },
 
   // ---- project cards ----
+  // desktop: cards on a ring around the podium axis. step = 360 / max(n, minSlots). Fewer projects than slots: the
+  // ring clamps so the front pair is always two real cards (the gap stays behind); from minSlots up it wraps.
+  // Desktop input: the edge arrow buttons and keyboard left/right only (no wheel, no drag; the podium drag is separate).
+  ring: { minSlots: 4, stiffness: 120, damping: 22, backScale: 0.85, backDim: 0.6, propMargin: 0.08 },
   cards: { aspect: 16 / 10, widthFrac: 0.27, gapFrac: 0.025, tiltDeg: 14, z: 0.3, shadowOpacity: 0.4,
     // mobile: one card at a time, ~82% of the viewport wide, the neighbour peeking at the edge
     mobileWidthFrac: 0.82, mobileMaxH: 0.235, mobileY: -0.36, mobileStep: 1.1, switchDeg: 18, switchDur: 0.6,
@@ -611,6 +637,25 @@ const PROJECTS = [
     },
     url: 'https://olline.design',
   },
+  {
+    slug: 'sadlovsky-flowers',
+    title: 'SADLOVSKY FLOWERS',
+    isConcept: true,                     // card tag + "[TYPE] Concept redesign" + "View concept" + unofficial note
+    cardTheme: 'cream',                  // the one soft tone in the monochrome set (cards default to light / dark alternating)
+    category: { en: 'Flower shop · Concept', cs: 'Květinářství · Koncept' },
+    year: 2026,
+    description: {
+      en: 'Concept redesign for a flower shop in Prague 9. A warm, minimal site in Czech with bouquets, wedding floristry, seasonal Christmas wreaths, an approximate price list and an order form, built to turn Instagram followers into in-store orders.',
+      cs: 'Koncepční redesign květinářství v Praze 9. Teplý, minimalistický web v češtině s kyticemi, svatební floristikou, sezónními vánočními věnci, orientačním ceníkem a objednávkovým formulářem, navržený tak, aby z followerů na Instagramu udělal objednávky v obchodě.',
+    },
+    screen: 'assets/projects/sadlovsky-flowers-screen.webp?v=b383f1be',
+    screenMobile: 'assets/projects/sadlovsky-flowers-screen-mobile.webp?v=0d8dc287',
+    preview: {
+      desktop: 'assets/projects/sadlovsky-flowers-desktop.webp?v=11b8b126',
+      mobile: 'assets/projects/sadlovsky-flowers-mobile.webp?v=fc8ae7cf',
+    },
+    url: 'https://sadlovskyflowers.vercel.app/',
+  },
 ];
 
 const STRINGS = {
@@ -619,6 +664,8 @@ const STRINGS = {
     viewProject: 'View project ↗', visit: 'Visit live site ↗',
     work: 'Work', about: 'About', contact: 'Contact', replay: 'Replay intro',
     client: 'CLIENT', category: 'CATEGORY', year: 'YEAR', close: 'Close',
+    type: 'TYPE', conceptType: 'Concept redesign', viewConcept: 'View concept ↗', conceptNote: 'Unofficial redesign, not commissioned.', conceptTag: 'CONCEPT',
+    ringPrev: 'Previous projects', ringNext: 'Next projects',
     desktop: 'Desktop', mobile: 'Mobile', previewMode: 'Preview size', project: 'Project',
     menu: 'Menu', prevProject: 'Previous project', nextProject: 'Next project',
     prague: 'PRAGUE', copy: 'Click to copy', copied: 'Copied!',
@@ -642,6 +689,8 @@ const STRINGS = {
     viewProject: 'Zobrazit projekt ↗', visit: 'Navštívit web ↗',
     work: 'Práce', about: 'O mně', contact: 'Kontakt', replay: 'Přehrát intro',
     client: 'KLIENT', category: 'KATEGORIE', year: 'ROK', close: 'Zavřít',
+    type: 'TYP', conceptType: 'Koncepční redesign', viewConcept: 'Zobrazit koncept ↗', conceptNote: 'Neoficiální redesign, nebyl objednán.', conceptTag: 'KONCEPT',
+    ringPrev: 'Předchozí projekty', ringNext: 'Další projekty',
     desktop: 'Desktop', mobile: 'Mobil', previewMode: 'Velikost náhledu', project: 'Projekt',
     menu: 'Menu', prevProject: 'Předchozí projekt', nextProject: 'Další projekt',
     prague: 'PRAHA', copy: 'Klikni pro zkopírování', copied: 'Zkopírováno!',
@@ -1129,12 +1178,16 @@ const screenShader = new THREE.ShaderMaterial({
     uKen: { value: 0 },
     uHint: { value: white1 }, uHintOn: { value: 0 },   // CONFIG.monitor.idleHint: text over the idle source only   // mobile layout: slow vertical pan of the screenshot (+-4% over 8 s)
     uBrand: { value: C('#242426') }, uDeep: { value: C('#050505') }, uLight: { value: C('#4a4a4c') },   // monochrome idle: black <-> dark grey
+    // pixel-glitch trail (desktop hover): R = intensity, G = signed horizontal velocity, sampled NEAREST
+    uTrail: { value: white1 }, uTrailRes: { value: new THREE.Vector2(...CONFIG.monitor.glitch.res) }, uGlitchOn: { value: 0 }, uHover: { value: 0 }, uSmear: { value: CONFIG.monitor.glitch.smear },
+    uCore: { value: C(CONFIG.monitor.glitch.coreColor) }, uEdge: { value: C(CONFIG.monitor.glitch.edgeColor) },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
   fragmentShader: /* glsl */`
-    uniform float uTime, uMix, uPrevIdle, uCurIdle, uHasVideo, uVideoAspect, uScreenAspect, uKen, uHintOn;
-    uniform sampler2D uPrev, uCur, uVideo, uHint;
-    uniform vec3 uBrand, uDeep, uLight;
+    uniform float uTime, uMix, uPrevIdle, uCurIdle, uHasVideo, uVideoAspect, uScreenAspect, uKen, uHintOn, uGlitchOn, uHover, uSmear;
+    uniform sampler2D uPrev, uCur, uVideo, uHint, uTrail;
+    uniform vec2 uTrailRes;
+    uniform vec3 uBrand, uDeep, uLight, uCore, uEdge;
     varying vec2 vUv;
     vec2 coverUv(vec2 uv, float ta){
       float sa = uScreenAspect;
@@ -1154,16 +1207,39 @@ const screenShader = new THREE.ShaderMaterial({
       c *= .93 + .07 * sin(uv.y * 700.);
       return c;
     }
-    void main(){
+    /** The composited screen (idle / screenshots crossfade + hint) at uv. */
+    vec3 source(vec2 uv){
       // 21:9 screenshot, 1:1 with the UVs. Ken Burns (mobile): zoom 1.09 so a +-4% vertical pan never shows an edge.
-      vec2 su = mix(vUv, (vUv - .5) / 1.09 + .5 + vec2(0., .04 * sin(uTime * 6.2831853 / 8.)), uKen);
-      vec3 a = uPrevIdle > .5 ? idle(vUv) : texture(uPrev, su).rgb;
-      vec3 b = uCurIdle  > .5 ? idle(vUv) : texture(uCur,  su).rgb;
+      vec2 su = mix(uv, (uv - .5) / 1.09 + .5 + vec2(0., .04 * sin(uTime * 6.2831853 / 8.)), uKen);
+      vec3 a = uPrevIdle > .5 ? idle(uv) : texture(uPrev, su).rgb;
+      vec3 b = uCurIdle  > .5 ? idle(uv) : texture(uCur,  su).rgb;
       vec3 col = mix(a, b, uMix);
       if (uHintOn > .5) {   // weighted by how much of the mix is idle, slow pulse
         float idleW = mix(uPrevIdle, uCurIdle, uMix);
-        col = mix(col, vec3(1.), texture(uHint, vUv).a * idleW * (.8 + .2 * sin(uTime * 1.8)));
+        col = mix(col, vec3(1.), texture(uHint, uv).a * idleW * (.8 + .2 * sin(uTime * 1.8)));
       }
+      return col;
+    }
+    float hash12(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    void main(){
+      vec3 col;
+      vec4 tr = uGlitchOn > .5 ? texture(uTrail, vUv) : vec4(0.);
+      // per trail-block flicker (12 Hz) so the streak's edges break up into blocks instead of a clean bar
+      float fl = hash12(floor(vUv * uTrailRes) + floor(uTime * 12.) * 17.);
+      float t = clamp(tr.r * (.75 + .5 * fl), 0., 1.) * uHover;
+      if (t > .05) {
+        // stronger trail = bigger blocks; sampling snapped to the block centre
+        vec2 res = mix(vec2(256., 108.), vec2(48., 20.), t);
+        vec2 uv = (floor(vUv * res) + .5) / res;
+        // row jitter (12 Hz) in the strong blocks
+        uv.x += (hash12(vec2(floor(vUv.y * res.y), floor(uTime * 12.))) - .5) * .01 * t;
+        // horizontal smear: drag along the motion, 3 taps averaged into a streak
+        float off = tr.g * uSmear * t;
+        uv.x -= off;
+        col = (source(uv) + source(uv + vec2(off * .5, 0.)) + source(uv + vec2(off, 0.))) / 3.;
+        if (t > .6) col = mix(col, uCore, .9);          // bright core of the streak
+        else if (t > .25) col = mix(col, uEdge, .5);    // edge band
+      } else col = source(vUv);
       gl_FragColor = vec4(min(col, vec3(1.)), 1.);
     }`,
   depthTest: false, depthWrite: false,
@@ -1229,6 +1305,91 @@ const screenMat = new THREE.ShaderMaterial({
     }`,
   toneMapped: false, fog: false, lights: false,
 });
+/* ---------- pixel-glitch trail (desktop hover on the screen) ----------
+   Two tiny half-float targets at the 21:9 grid of the effect (res = block size), ping-ponged: each frame
+   new = old * fade^(dt*60) + a capsule brush from the last cursor UV to this one, stretched by horizontal speed.
+   R = intensity, G = signed horizontal velocity (-1..1). Created on first use, never in mobile mode. */
+const glitch = { rt: null, mat: null, scene: null, i: 0, hover: 0, on: false, uv: new THREE.Vector2(), last: new THREE.Vector2(),
+  vel: new THREE.Vector2(), level: 0, hit: false, fresh: true, mx: -1, my: -1 };
+function glitchAllowed() { return CONFIG.monitor.glitch.enabled && !state.mobile && !state.reduced && !state.coarse; }
+function ensureGlitch() {
+  if (glitch.rt) return;
+  const [W, H] = CONFIG.monitor.glitch.res;
+  const mk = () => new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false,
+    minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+  glitch.rt = [mk(), mk()];
+  glitch.mat = new THREE.ShaderMaterial({
+    uniforms: { uOld: { value: null }, uFade: { value: 0.92 }, uA: { value: new THREE.Vector2() }, uB: { value: new THREE.Vector2() },
+      uRad: { value: new THREE.Vector2(4, 4) }, uRes: { value: new THREE.Vector2(W, H) }, uVx: { value: 0 }, uStamp: { value: 0 } },
+    vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
+    fragmentShader: /* glsl */`
+      uniform sampler2D uOld; uniform float uFade, uVx, uStamp; uniform vec2 uA, uB, uRad, uRes; varying vec2 vUv;
+      void main(){
+        vec4 o = texture2D(uOld, vUv) * uFade;
+        // capsule A->B in trail-pixel space, elliptic radius (wide along x = smear)
+        vec2 p = vUv * uRes, a = uA * uRes, b = uB * uRes, ab = b - a;
+        float h = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-4), 0., 1.);
+        float d = length((p - a - ab * h) / uRad);
+        float s = (1. - smoothstep(0., 1., d)) * uStamp;   // soft falloff: core / edge / pixel-only bands
+        gl_FragColor = vec4(min(o.r + s, 1.), mix(o.g, uVx, s), 0., 1.);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  glitch.scene = new THREE.Scene();
+  glitch.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), glitch.mat));
+  const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+  renderer.setClearColor(0x000000, 0);
+  for (const rt of glitch.rt) { renderer.setRenderTarget(rt); renderer.clear(); }
+  renderer.setRenderTarget(null);
+  renderer.setClearColor(cc, ca);
+}
+/** Per frame (rAF): one raycast against the Screen mesh when the mouse moved, hover easing, one trail pass. */
+function updateGlitch(dt) {
+  const u = screenShader.uniforms, G = CONFIG.monitor.glitch;
+  const allowed = glitchAllowed() && screenMesh && state.stage === 3 && !state.modalProject && !state.overlay && screenState.power > 0.5;
+  if (allowed && pointer.inside && (pointer.px !== glitch.mx || pointer.py !== glitch.my)) {
+    glitch.mx = pointer.px; glitch.my = pointer.py;
+    ndc.set((pointer.px / innerWidth) * 2 - 1, -(pointer.py / innerHeight) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObject(screenMesh, false)[0];
+    if (hit?.uv) {
+      if (!glitch.hit) glitch.fresh = true;
+      glitch.hit = true; glitch.uv.copy(hit.uv);
+    } else glitch.hit = false;
+  } else if (!allowed || !pointer.inside) glitch.hit = false;
+  // hover: 0 -> 1 in inDur on enter, 1 -> 0 in outDur on leave (linear ramps, eased in the shader by the trail fade)
+  glitch.hover = glitch.hit ? Math.min(1, glitch.hover + dt / G.inDur) : Math.max(0, glitch.hover - dt / G.outDur);
+  if (!glitch.hit && glitch.level < 0.01 && glitch.hover <= 0) {   // idle: no pass, shader branch off
+    if (glitch.on) { glitch.on = false; u.uGlitchOn.value = 0; }
+    return;
+  }
+  ensureGlitch();
+  if (glitch.fresh) { glitch.last.copy(glitch.uv); glitch.vel.set(0, 0); glitch.fresh = false; }
+  // smoothed UV velocity (UV units / s)
+  const k = 1 - Math.exp(-dt * 14);
+  glitch.vel.x += ((glitch.uv.x - glitch.last.x) / Math.max(dt, 1e-3) - glitch.vel.x) * k;
+  glitch.vel.y += ((glitch.uv.y - glitch.last.y) / Math.max(dt, 1e-3) - glitch.vel.y) * k;
+  const fade = Math.pow(G.fade, dt * 60), m = glitch.mat.uniforms, speed = Math.abs(glitch.vel.x);
+  // brush every frame while on the screen: a resting cursor settles at ~0.4 (edge band), motion drives it to the core
+  const sp = Math.hypot(glitch.vel.x, glitch.vel.y);
+  const stamp = glitch.hit ? 0.032 + 0.968 * Math.min(1, sp / 0.6) : 0;
+  m.uOld.value = glitch.rt[glitch.i].texture;
+  m.uFade.value = fade;
+  m.uA.value.copy(glitch.last); m.uB.value.copy(glitch.uv);
+  m.uRad.value.set(G.radius * (1 + G.stretch * Math.min(speed, 3)), G.radius);
+  m.uVx.value = Math.max(-1, Math.min(1, glitch.vel.x / 2));
+  m.uStamp.value = stamp;
+  glitch.i ^= 1;
+  renderer.setRenderTarget(glitch.rt[glitch.i]);
+  renderer.render(glitch.scene, screenCam);
+  renderer.setRenderTarget(null);
+  glitch.last.copy(glitch.uv);
+  // CPU estimate of the trail's max intensity: stops the passes once everything has faded under 0.01
+  glitch.level = Math.max(glitch.level * fade, stamp);
+  glitch.on = true;
+  u.uGlitchOn.value = 1; u.uTrail.value = glitch.rt[glitch.i].texture; u.uHover.value = glitch.hover;
+}
+
 // Glass: the same Screen geometry drawn again just in front (polygonOffset), black, additive at ~8%, so it adds a faint
 // env reflection without dimming or tinting the image. Desktop only.
 const screenGlassMat = new THREE.MeshPhysicalMaterial({
@@ -1899,6 +2060,8 @@ function setIntroState() {
   gsap.set(hintWrap, { autoAlpha: 1 });
   gsap.set([header, footer], { autoAlpha: 0, y: 0 });
   stopCarousel();
+  ring.live = false; ring.pos = ring.target = 0; ring.vel = 0;
+  resetRingLook();
   cards.forEach((c) => resetCardToScreen(c));
   hideProps();
   cancelReturn(); rot.yaw = 0; rot.vel = 0; rot.down = null; rot.dragging = false; setRotHover(false);
@@ -1952,8 +2115,10 @@ function showFinalState({ fade = true } = {}) {
   showScreenDefault();
   gsap.fromTo([header, footer], { autoAlpha: fade ? 0 : 1 }, { autoAlpha: 1, duration: d });
   layout = computeLayout();
+  ring.live = true;
   cards.forEach((c, i) => {
     placeCard(c, layout.slots[i]);
+    if (!state.mobile) { setRingBack(c, layout.slots[i].back ?? 0); c.labelFront = (layout.slots[i].back ?? 0) < 0.25 ? 1 : 0; }
     gsap.fromTo(c, { vis: fade ? 0 : 1, labelVis: fade ? 0 : 1 }, { vis: 1, labelVis: 1, duration: d, delay: fade ? 0.1 * i : 0 });
     c.float = state.reduced ? 0 : 1;
   });
@@ -1982,11 +2147,11 @@ function makeCardMaterial(project) {
   return new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: project._tex }, uTexAspect: { value: project._aspect }, uAspect: { value: CONFIG.cards.aspect },
-      uRadius: { value: 0.06 }, uHover: { value: 0 }, uOpacity: { value: 0 },
+      uRadius: { value: 0.06 }, uHover: { value: 0 }, uOpacity: { value: 0 }, uDim: { value: 1 }, uCut: { value: 0.004 },
     },
     vertexShader: cardVert,
     fragmentShader: /* glsl */`
-      uniform sampler2D uMap; uniform float uTexAspect, uAspect, uRadius, uHover, uOpacity;
+      uniform sampler2D uMap; uniform float uTexAspect, uAspect, uRadius, uHover, uOpacity, uDim, uCut;
       varying vec2 vUv;
       ${sdf}
       void main(){
@@ -1999,12 +2164,17 @@ function makeCardMaterial(project) {
         col += vec3(.03) * smoothstep(.55, 1., vUv.y);
         float ring = 1. - smoothstep(aa * .5, aa * 1.5, abs(d + aa));             // ~1px hairline, antialiased
         col = mix(col, vec3(.95), ring * mix(.15, .6, uHover));                   // border 0.15 -> 0.6 white on hover
-        gl_FragColor = vec4(col, mask * uOpacity);
+        col *= uDim;                                                              // ring: cards behind the podium
+        // opaque body: depth-written, rounded corners by alpha-to-coverage (MSAA) with an alpha-test fallback.
+        // uOpacity < 1 only during fades, when updateCards() switches the material to blended.
+        float a = mask * uOpacity;
+        if (a < (uOpacity < .999 ? .004 : uCut)) discard;
+        gl_FragColor = vec4(col, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-    transparent: true,
-    depthTest: false,   // cards always sit in front of the set; never clipped by floor/podium
+    transparent: false, depthTest: true, depthWrite: true,
+    alphaToCoverage: true,   // every pipeline renders with MSAA (composer RT samples / LITE antialias)
   });
 }
 // Drop shadow: one pre-blurred texture (gaussian via canvas filter), shared by all cards. The blurred rect sits
@@ -2035,7 +2205,7 @@ function makeShadowMaterial() {
         float a = texture2D(uMap, uv).a;
         gl_FragColor = vec4(0., 0., 0., a * uStrength * (1. - .25 * uHover) * uOpacity);
       }`,
-    transparent: true, depthWrite: false, depthTest: false,
+    transparent: true, depthWrite: false, depthTest: true,   // soft blob: blended, occluded like the card, never writes depth
   });
 }
 
@@ -2045,11 +2215,10 @@ function buildCards() {
     const inner = new THREE.Group();
     const mat = makeCardMaterial(p);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1 / CONFIG.cards.aspect), mat);
-    mesh.renderOrder = 11 + i * 2;
     const shMat = makeShadowMaterial();
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(SHADOW_PLANE.w, SHADOW_PLANE.h / CONFIG.cards.aspect), shMat);
     shadow.position.set(0.05, -0.1, -0.1);   // card-width units: down/right of the card, soft on every side
-    shadow.renderOrder = 10 + i * 2;
+    shadow.renderOrder = 1;   // transparent part: after the card bodies (which are opaque and depth-sorted by three)
     inner.add(shadow, mesh);
     group.add(inner);
     world.add(group);
@@ -2061,7 +2230,7 @@ function buildCards() {
     labelsEl.appendChild(label);
 
     const card = { project: p, group, inner, mesh, shadow, mat, shMat, label, index: i, phase: i * 1.9 + 0.4,
-      vis: 0, labelVis: 0, hover: 0, float: 0, w: 0.5 };
+      vis: 0, labelVis: 0, labelFront: 1, ringBack: 0, hover: 0, float: 0, w: 0.5 };
     mesh.userData.card = card;
     cardMeshes.push(mesh);
     cards.push(card);
@@ -2100,7 +2269,7 @@ function computeLayout() {
   if (!state.mobile) {
     const yN = M.screenCenter.clone().project(c).y;
     const monN = new THREE.Vector3(M.monHalfW, M.screenCenter.y, 0).project(c).x;     // monitor half-width in NDC
-    const cols = Math.ceil(n / 2);
+    const cols = 1;   // reference = the front pair of the ring (where the two cards of the old 2-card layout sat)
     // width: ~widthFrac of viewport each, but never overlapping the monitor and never taller than the view allows
     let wN = Math.min(cc.widthFrac * 2, 1 - monN - cc.gapFrac * 2 - 0.02);
     const a = ndcOnPlaneZ(c, 0, yN, cc.z), b = ndcOnPlaneZ(c, wN, yN, cc.z);
@@ -2110,15 +2279,10 @@ function computeLayout() {
     if (w / cc.aspect > maxH) { w = maxH * cc.aspect; }
     const wNreal = (w / (b.x - a.x)) * wN;
     const xN = monN + cc.gapFrac * 2 + wNreal / 2;
-    const h = w / cc.aspect;
-    for (let i = 0; i < n; i++) {
-      const side = i % 2 === 0 ? -1 : 1;
-      const row = Math.floor(i / 2);
-      const rowsHere = Math.ceil((n - (side < 0 ? 0 : 1)) / 2);
-      const center = ndcOnPlaneZ(c, side * xN, yN, cc.z);
-      const y = center.y + ((rowsHere - 1) / 2 - row) * (h + 0.14);
-      slots.push({ pos: new THREE.Vector3(center.x, y, cc.z), rotY: -side * cc.tiltDeg * DEG, rotX: 0 });
-    }
+    w = fitRing(c, ndcOnPlaneZ(c, xN, yN, cc.z), w);
+    ring.target = ringClamp(ring.target);
+    if (!ringMoving()) ring.pos = ring.target;
+    for (let i = 0; i < n; i++) slots.push(ringSlot(i, ring.target));
   } else {
     // one card centred below the podium (in front of it), ~82% of the viewport wide; the others wait beside it
     const z = M.pedR + 0.45;
@@ -2151,18 +2315,26 @@ function placeCard(c, slot) {
 }
 
 function resetCardToScreen(c) {
-  gsap.killTweensOf([c, c.group.position, c.group.rotation, c.group.scale]);
+  gsap.killTweensOf([c, c.group.position, c.group.rotation, c.group.scale, c.flyP].filter(Boolean));
   c.group.position.set(M.screenCenter.x, M.screenCenter.y, M.screenFrontZ + 0.01);
   c.group.rotation.set(0, 0, 0);
   c.group.scale.setScalar(0.08);
   c.vis = 0; c.labelVis = 0; c.float = 0; c.hover = 0;
+  c.spawnFade = false; c.flyBack = false;
 }
 
 function flyOutCards() {
   const tl = gsap.timeline();
+  ring.live = false;
+  // front cards first, then the ones behind the podium
+  const order = cards.map((c, i) => i).sort((a, b) => (layout.slots[a].back ?? 0) - (layout.slots[b].back ?? 0) || a - b);
   cards.forEach((c, i) => {
     resetCardToScreen(c);
-    const s = layout.slots[i], at = i * 0.15;
+    const s = layout.slots[i], at = order.indexOf(i) * 0.12;
+    // back-slot cards are back cards from the first frame: dimmed, no label, not pickable
+    if (!state.mobile) { setRingBack(c, s.back ?? 0); c.labelFront = (s.back ?? 0) < 0.25 ? 1 : 0; }
+    if (!state.mobile && (s.back ?? 0) >= 0.5) { flyOutBackCard(tl, c, i, at); return; }
+    c.spawnFade = true;   // invisible on the screen surface, fades in as it comes off it (updateCards)
     tl.to(c, { vis: 1, duration: 0.25, ease: 'power1.out' }, at);
     tl.to(c.group.position, { x: s.pos.x, y: s.pos.y, z: s.pos.z, duration: 1.05, ease: 'back.out(1.4)' }, at);
     tl.to(c.group.rotation, { x: s.rotX, y: s.rotY, duration: 1.1, ease: 'back.out(1.6)' }, at + 0.05);
@@ -2170,7 +2342,169 @@ function flyOutCards() {
     tl.to(c, { float: 1, duration: 1.2, ease: 'power1.inOut' }, at + 0.8);
     tl.to(c, { labelVis: 1, duration: 0.5, ease: 'power2.out' }, at + 0.75);
   });
+  tl.call(() => { ring.live = true; cards.forEach((c) => { c.spawnFade = false; c.flyBack = false; }); });   // the ring driver takes over from the landed slots
   return tl;
+}
+
+/** Monitor screen plane at rest (the ring is laid out around the front-facing monitor), in `world` space. */
+function screenPlane() {
+  const a = spin.front;
+  return { p: _sp.set(M.screenCenter.x, M.screenCenter.y, M.screenFrontZ), n: _sn.set(Math.sin(a), 0, Math.cos(a)) };
+}
+const _sp = new THREE.Vector3(), _sn = new THREE.Vector3(), _sd = new THREE.Vector3();
+/** Signed distance of a point in front of the screen plane (> 0 = between the screen and the camera). */
+function frontOfScreen(pos) { const { p, n } = screenPlane(); return _sd.copy(pos).sub(p).dot(n); }
+
+/** Back-slot card: spawns hidden behind the monitor and swings out along the ring arc behind the pedestal
+ *  (angle 180deg -> slot angle, radius 0.3 -> R), so it never crosses the screen plane towards the camera. */
+function flyOutBackCard(tl, c, i, at) {
+  const G = ringGeo, s = ringSlot(i, ring.target, {});
+  const { n } = screenPlane();
+  const spawn = new THREE.Vector3(M.screenCenter.x, M.screenCenter.y, M.screenCenter.z).addScaledVector(n, -0.3);
+  const phiT = Math.atan2(s.pos.x, s.pos.z);
+  const phi1 = Math.PI + Math.atan2(Math.sin(phiT - Math.PI), Math.cos(phiT - Math.PI));   // shortest way from 180deg
+  const arc0 = new THREE.Vector3(0, spawn.y, -0.3);   // arc start (angle 180deg, radius 0.3)
+  const off = spawn.clone().sub(arc0);                 // blends the exact spawn point into the arc start
+  const p = c.flyP = { t: 0 };
+  c.flyBack = true;
+  c.group.position.copy(spawn);
+  c.group.rotation.set(0, Math.PI, 0);
+  c.group.scale.setScalar(0.2);
+  const apply = () => {
+    const t = p.t, phi = Math.PI + (phi1 - Math.PI) * t, r = 0.3 + (G.R - 0.3) * t;
+    c.group.position.set(r * Math.sin(phi), spawn.y + (s.pos.y - spawn.y) * t, r * Math.cos(phi)).addScaledVector(off, 1 - t);
+    c.group.rotation.set(0, Math.PI + (s.rotY - Math.PI) * t, 0);   // ends exactly on the slot's billboard angle
+    c.group.scale.setScalar(0.2 + (s.scale - 0.2) * t);
+  };
+  // after the front cards (they are first in the stagger order); opacity 0 -> 1, the dim comes from uDim
+  tl.to(p, { t: 1, duration: 0.8, ease: 'power2.out', onUpdate: apply }, at);
+  tl.to(c, { vis: 1, duration: 0.8, ease: 'power2.out' }, at);
+  tl.to(c, { float: 1, duration: 1.2, ease: 'power1.inOut' }, at + 0.6);
+  tl.to(c, { labelVis: 1, duration: 0.5, ease: 'power2.out' }, at + 0.75);   // stays hidden: labelFront = 0
+}
+
+/** Guard: a back-slot card must never be in front of the monitor's screen plane. Clamps it behind and warns. */
+function guardBackCards() {
+  if (state.mobile) return;
+  for (const c of cards) {
+    if (!(c.flyBack || (ring.live && c.ringBack > 0.5))) continue;
+    const d = frontOfScreen(c.group.position);
+    if (d <= 0) continue;
+    c.group.position.addScaledVector(screenPlane().n, -d - 1e-3);
+    if (!c._guardWarned) { c._guardWarned = true; console.warn(`[ring] back card "${c.project.slug}" was ${d.toFixed(3)} in front of the screen plane; clamped behind`); }
+  }
+}
+
+/* ---------- desktop ring ----------
+   ring.pos (in steps, float) is the only state: card i sits at angle phi = (i - pos) * step - step / 2 around the podium
+   axis (phi 0 = towards the camera), so at pos = k cards k and k+1 are the front pair. Arrow buttons and keys only move ring.target
+   (nothing drags the ring); driveRing() springs pos to target and writes the transforms. */
+const ring = { pos: 0, vel: 0, target: 0, live: false, shown: -1 };
+const ringGeo = { slots: 4, step: Math.PI / 2, R: 1, y: 0, w: 0.5, bbFront: 0, cam: new THREE.Vector3(0, 0, 5), wrap: false, n: 0 };
+const smooth01 = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+/** Ring radius / height / card size from the final camera: the front-right slot lands on the camera ray through the
+ *  reference card (same screen position), and the card is scaled by distance so it keeps the same screen size. */
+function fitRing(c, ref, w) {
+  const n = PROJECTS.length, slotsN = Math.max(n, CONFIG.ring.minSlots), step = (Math.PI * 2) / slotsN, a = step / 2;
+  const C = c.position, D = ref.clone().sub(C).normalize();
+  const den = D.x * Math.cos(a) - D.z * Math.sin(a);
+  const t = Math.abs(den) > 1e-6 ? (C.z * Math.sin(a) - C.x * Math.cos(a)) / den : -1;
+  const P = t > 0 ? C.clone().addScaledVector(D, t) : ref.clone();
+  const wR = (w * P.distanceTo(C)) / ref.distanceTo(C);
+  Object.assign(ringGeo, { slots: slotsN, step, R: Math.hypot(P.x, P.z), y: P.y, w: wR, wrap: n > 2, n,
+    bbFront: Math.abs(Math.atan2(C.x - P.x, C.z - P.z)) });
+  ringGeo.cam.copy(C);
+  return wR;
+}
+function ringLimits() { return ringGeo.wrap ? null : [0, Math.max(0, PROJECTS.length - 2)]; }
+function ringClamp(v) { const L = ringLimits(); return L ? Math.max(L[0], Math.min(L[1], Math.round(v))) : Math.round(v); }
+function ringMoving() { return Math.abs(ring.pos - ring.target) > 1e-3 || Math.abs(ring.vel) > 1e-3; }
+function canRing() { return !state.mobile && ring.live && PROJECTS.length > 2 && interactive(); }
+/** Pose of card i at ring position pos. back: 0 = front half .. 1 = behind the podium. */
+function ringSlot(i, pos, out = {}) {
+  const G = ringGeo, RC = CONFIG.ring, n = G.n;
+  // d = slot offset of card i (0 = front-left, 1 = front-right). The ring loops: d wraps into [-1, n - 1).
+  // Uniform spacing up to d = n - 2; the last step (d in [n-2, n-1]) spans the free slots, so with fewer
+  // projects than slots the card coming round crosses the empty back slot(s) instead of teleporting.
+  let d = i - pos;
+  if (G.wrap) d = ((((d + 1) % n) + n) % n) - 1;
+  const span = G.wrap && d > n - 2 ? (n - 2) + (d - (n - 2)) * (G.slots - n + 1) : d;
+  const phi = span * G.step - G.step / 2;
+  const x = G.R * Math.sin(phi), z = G.R * Math.cos(phi);
+  const back = smooth01((0.3 - Math.cos(phi)) / 0.6);
+  // billboard on Y + the side offset that makes the front pair exactly +-tiltDeg (as in the old layout)
+  const bb = Math.atan2(G.cam.x - x, G.cam.z - z);
+  const side = Math.max(-1, Math.min(1, x / (G.R * Math.sin(G.step / 2))));
+  out.pos = (out.pos || new THREE.Vector3()).set(x, G.y, z);
+  out.rotY = bb - side * (CONFIG.cards.tiltDeg * DEG - G.bbFront);
+  out.rotX = 0;
+  out.scale = 1 - (1 - RC.backScale) * back;
+  out.back = back;
+  return out;
+}
+function ringStep(dir) {
+  if (!canRing()) return;
+  ring.target = ringClamp(ring.target + dir);
+  setHovered(null);
+  markActive();
+}
+const _slot = {};
+function driveRing(dt) {
+  const RC = CONFIG.ring;
+  if (state.reduced) { ring.pos = ring.target; ring.vel = 0; }
+  else {
+    const h = dt / 4;
+    for (let k = 0; k < 4; k++) {   // spring, semi-implicit Euler
+      ring.vel += (-RC.stiffness * (ring.pos - ring.target) - RC.damping * ring.vel) * h;
+      ring.pos += ring.vel * h;
+    }
+    if (Math.abs(ring.pos - ring.target) < 1e-3 && Math.abs(ring.vel) < 1e-3) { ring.pos = ring.target; ring.vel = 0; }
+  }
+  // occlusion by the podium / monitor / front cards comes from the depth buffer (cards are opaque)
+  cards.forEach((c, i) => applyRingSlot(c, ringSlot(i, ring.pos, _slot)));
+  updateRingNav();
+}
+function applyRingSlot(c, sl) {
+  const g = c.group;
+  g.position.copy(sl.pos);
+  g.rotation.set(0, sl.rotY, 0);
+  g.scale.setScalar(sl.scale);
+  setRingBack(c, sl.back);
+}
+function setRingBack(c, back) {
+  c.ringBack = back;
+  c.mat.uniforms.uDim.value = 1 - (1 - CONFIG.ring.backDim) * back;
+}
+/** Back to the plain card look (mobile layout / intro). */
+function resetRingLook() {
+  cards.forEach((c) => setRingBack(c, 0));
+}
+/* indicator "01 — 02 / 03" + dots (footer centre) and the edge arrows */
+const ringNav = $('#ring-nav'), ringCount = $('#ring-count'), ringDots = $('#ring-dots'), ringPrev = $('#ring-prev'), ringNext = $('#ring-next');
+function buildRingNav() {
+  ringDots.replaceChildren(...PROJECTS.map(() => document.createElement('i')));
+  ringPrev.addEventListener('click', () => ringStep(-1));
+  ringNext.addEventListener('click', () => ringStep(1));
+  ring.shown = -1;
+  updateRingNav();
+}
+function updateRingNav() {
+  const n = PROJECTS.length, k = Math.round(ring.pos);
+  const L = ringLimits();
+  ringPrev.disabled = !!L && ring.target <= L[0];   // never with a looping ring (n > 2)
+  ringNext.disabled = !!L && ring.target >= L[1];
+  if (k === ring.shown) return;
+  ring.shown = k;
+  const a = ((k % n) + n) % n, b = (a + 1) % n;
+  ringCount.textContent = n > 1 ? `${pad2(a + 1)} — ${pad2(b + 1)} / ${pad2(n)}` : `${pad2(1)} / ${pad2(1)}`;
+  [...ringDots.children].forEach((d, i) => d.classList.toggle('on', i === a || i === b));
+}
+function placeRingArrows() {
+  const on = !state.mobile && state.stage === 3 && !state.modalProject && !state.overlay && ring.live && PROJECTS.length > 2;
+  for (const el of [ringPrev, ringNext]) el.classList.toggle('on', on);
+  if (!on) return;
+  const y = (-_v.set(0, ringGeo.y, 0).project(camera).y * 0.5 + 0.5) * innerHeight;
+  ringPrev.style.transform = ringNext.style.transform = `translate3d(0, ${(y - 24).toFixed(1)}px, 0)`;
 }
 
 /* ---------- mobile carousel driver ---------- */
@@ -2289,9 +2623,18 @@ function updateCards(dt, time) {
     c.inner.scale.setScalar(c.w * (1 + (H.scale - 1) * h));
     c.mat.uniforms.uHover.value = h;
     c.shMat.uniforms.uHover.value = h;
-    const op = c.vis * (state.mobile ? c.carAlpha ?? 1 : 1);
+    let op = c.vis * (state.mobile ? c.carAlpha ?? 1 : 1);
+    // fly-out spawn: no grey box sitting on the screen; opacity follows the distance off the screen surface
+    if (c.spawnFade) op *= smooth01((frontOfScreen(c.group.position) - 0.01) / 0.12);
     c.mat.uniforms.uOpacity.value = op;
     c.shMat.uniforms.uOpacity.value = op;
+    // opaque + depth-written at rest; blended only while fading (fly-out start, reduced-motion crossfade).
+    // Neither flag changes the shader program, so toggling is free.
+    const fading = op < 0.999;
+    c.mat.transparent = fading; c.mat.alphaToCoverage = !fading;
+    // desktop ring: the DOM label belongs to the two front slots only; 0.3 s linear fade in/out
+    const front = state.mobile || (c.ringBack ?? 0) < 0.25 ? 1 : 0;
+    c.labelFront += Math.max(-dt / 0.3, Math.min(dt / 0.3, front - c.labelFront));
     c.group.visible = op > 0.001;
     c.label.classList.toggle('is-hover', state.hovered === c);
   });
@@ -2305,8 +2648,9 @@ function updateLabels() {
   const R = CONFIG.cyc.radius;
   const horizonY = (-_v.set(0, M.floorY + R * (1 - Math.SQRT1_2), CONFIG.cyc.bendZ - R * Math.SQRT1_2).project(camera).y * 0.5 + 0.5) * h;
   let navY = -1;
+  placeRingArrows();
   cards.forEach((c) => {
-    const lv = state.mobile ? c.labelVis * Math.max(0, Math.min(1, 1 - Math.abs(c.index - carousel.pos) * 2.5)) : c.labelVis;
+    const lv = state.mobile ? c.labelVis * Math.max(0, Math.min(1, 1 - Math.abs(c.index - carousel.pos) * 2.5)) : c.labelVis * c.labelFront;
     if (lv < 0.001) { c.label.style.opacity = 0; c.label.style.pointerEvents = 'none'; return; }
     c.mesh.updateWorldMatrix(true, false);
     _v.set(0, -halfH - 0.04, 0).applyMatrix4(c.mesh.matrixWorld).project(camera);
@@ -2571,8 +2915,28 @@ function layoutProps() {
     p.base.copy(ndcOnPlaneZ(c, nx, ny, L.z));
     const hVis = ndcOnPlaneZ(c, nx, 1, L.z).y - ndcOnPlaneZ(c, nx, -1, L.z).y;
     p.scale = L.size * hVis;
+    if (!state.mobile) keepPropOffRing(p);
     p.dist = c.position.distanceTo(p.base);
   });
+}
+
+/** Desktop ring: cards sweep an annulus around the podium axis (radius R +- w/2, height y +- h/2). A prop inside that
+ *  volume is dropped below it (if the floor leaves room) or pushed radially outward, so no ring angle
+ *  can intersect it. Includes the prop's own half size, its bob and a margin. */
+function keepPropOffRing(p) {
+  const G = ringGeo, m = CONFIG.ring.propMargin;
+  if (!G.n) return;   // ring not fitted yet (first layout runs before the cards exist)
+  const half = p.scale * 0.55 + (p.amp || 0) + m;
+  const hw = G.w / 2, hh = G.w / CONFIG.cards.aspect / 2 + 0.02;   // + float bob
+  const r = Math.hypot(p.base.x, p.base.z);
+  if (Math.abs(r - G.R) >= hw + half) return;
+  if (Math.abs(p.base.y - G.y) >= hh + half) return;
+  const before = p.base.clone();
+  // below the ring with room above the floor: drop under it; otherwise push it outward (keeps its height, so it
+  // never climbs into the header)
+  if (p.base.y < G.y && G.y - hh - half > M.floorY + half) p.base.y = G.y - hh - half;
+  else { const k = (G.R + hw + half) / Math.max(r, 1e-3); p.base.x *= k; p.base.z *= k; }
+  if (DEBUG) info(`Prop "${p.name}" moved off the card ring: (${before.toArray().map((v) => v.toFixed(2))}) -> (${p.base.toArray().map((v) => v.toFixed(2))}).`);
 }
 
 // Appearing only animates numbers (p.appear -> transform, dust uOpacity uniform): no new objects, no material swaps.
@@ -2738,7 +3102,7 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   if (pickCard(e.clientX, e.clientY)) return;                                   // drags that start on a card are ignored
-  if (!overPodium(e.clientX, e.clientY)) return;
+  if (!overPodium(e.clientX, e.clientY)) return;                                 // empty floor / backdrop: nothing
   rot.down = { id: e.pointerId, x0: e.clientX, x: e.clientX, t: performance.now() };
   rot.suppressClick = 0;
 });
@@ -2836,7 +3200,8 @@ function interactive() { return state.stage === 3 && !state.busy && !state.modal
 function pickCard(clientX, clientY) {
   ndc.set((clientX / innerWidth) * 2 - 1, -(clientY / innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
-  const hit = raycaster.intersectObjects(cardMeshes.filter((m) => m.parent.parent.visible), false)[0];
+  // cards behind the podium are not clickable
+  const hit = raycaster.intersectObjects(cardMeshes.filter((m) => m.parent.parent.visible && (state.mobile || (m.userData.card.ringBack ?? 0) < 0.5)), false)[0];
   return hit ? hit.object.userData.card : null;
 }
 function setHovered(card) {
@@ -2846,12 +3211,14 @@ function setHovered(card) {
   cards.forEach((c) => gsap.to(c, { hover: c === card ? 1 : 0, duration: state.reduced ? 0.01 : H.duration, ease: 'power2.out', overwrite: 'auto' }));
   canvas.classList.toggle('is-hover', !!card);
   cursorLabel.classList.toggle('on', !!card && !state.coarse && pointer.inside);
+  if (card) cursorLabel.textContent = card.project.isConcept ? t('viewConcept') : t('viewProject');
   if (card) setScreenContent(card.project);
   else showScreenDefault();   // hover ended: back to the idle gradient (desktop) / the active card (mobile)
 }
 function updateHover() {
   if (!interactive()) { setPropHover(null); setRotHover(false); if (state.hovered && !document.activeElement?.classList.contains('card-label')) setHovered(null); return; }
   if (rot.dragging) return;                                                      // a drag never previews covers
+  if (!state.mobile && ringMoving()) { setHovered(null); setPropHover(null); setRotHover(overPodium(pointer.px, pointer.py)); return; }   // ring rotating: monitor idle, podium still draggable
   if (state.coarse || state.mobile || !pointer.inside) { setPropHover(null); setRotHover(false); return; }
   const c = pickCard(pointer.px, pointer.py);
   const overLabel = document.activeElement?.classList.contains('card-label') || labelsEl.matches(':hover');
@@ -2892,7 +3259,8 @@ function fillModal(p) {
   $('#modal-desc').textContent = L(p.description);
   const meta = $('#modal-meta');
   meta.replaceChildren();
-  [['client', p.client || p.title], ['category', L(p.category)], ['year', p.year]].forEach(([k, v]) => {
+  const first = p.isConcept ? ['type', t('conceptType')] : ['client', p.client || p.title];
+  [first, ['category', L(p.category)], ['year', p.year]].forEach(([k, v]) => {
     const li = document.createElement('li');
     li.innerHTML = `<span>[${t(k)}]</span>`;
     li.append(String(v ?? ''));
@@ -2900,7 +3268,10 @@ function fillModal(p) {
   });
   const link = $('#modal-link');
   link.href = p.url;
-  link.textContent = t('visit');
+  link.textContent = p.isConcept ? t('viewConcept') : t('visit');
+  const note = $('#modal-note');
+  note.hidden = !p.isConcept;
+  note.textContent = p.isConcept ? t('conceptNote') : '';
   let host = p.url;
   try { host = new URL(p.url).hostname.replace(/^www\./, ''); } catch { /* keep raw */ }
   $('#pv-url').textContent = host;
@@ -3235,6 +3606,7 @@ function setLang(l) {
   updateHintText();
   updateClock();
   updateCardLabels();
+  PROJECTS.forEach((p) => { if (p._tex) { p._tex.image = placeholderCover(p); p._tex.needsUpdate = true; } });
   renderAboutBio();
   if (state.modalProject) fillModal(state.modalProject);
 }
@@ -3266,6 +3638,11 @@ function renderSeoList() {
 }
 
 addEventListener('keydown', (e) => {
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && canRing() && !e.target.closest?.('input, textarea, select, [contenteditable]')) {
+    e.preventDefault();
+    ringStep(e.key === 'ArrowRight' ? 1 : -1);
+    return;
+  }
   if (e.key === 'Escape') {
     if (!mMenu.hidden) closeMenu();
     else if (state.modalProject) requestCloseModal();
@@ -3415,6 +3792,8 @@ function tick(now = performance.now()) {
   updateBokeh();
   updateHover();
   if (state.mobile && carousel.mode !== 'rest') driveCarousel(dt);
+  if (!state.mobile && ring.live && state.stage === 3) driveRing(dt);
+  guardBackCards();
   updateCards(dt, elapsed);
   updateProps(dt, elapsed);
   updateBackdrop();
@@ -3425,6 +3804,7 @@ function tick(now = performance.now()) {
     su.uExposure.value = renderer.toneMappingExposure;
     su.uInvTM.value = composer && renderer.toneMapping === THREE.NeutralToneMapping ? 1 : 0;
   }
+  updateGlitch(dt);
   if (screenState.power > 0.001) {
     screenShader.uniforms.uTime.value = elapsed;
     renderer.setRenderTarget(screenRT);
@@ -3469,7 +3849,7 @@ function onResize() {
   appliedMobile = state.mobile;
   if (state.stage === 1) { Object.assign(cam, pose('intro')); centerLogoPose(); }
   cards.forEach((c) => { c.labelH = 0; });
-  if (wasMobile !== state.mobile) stopCarousel();
+  if (wasMobile !== state.mobile) { stopCarousel(); if (state.mobile) resetRingLook(); }
   if (state.stage === 3) {
     Object.assign(cam, pose('final'));
     layout = computeLayout();
@@ -3544,6 +3924,11 @@ async function loadScreensInBackground() {
   }));
 }
 
+const CARD_THEMES = {
+  light: { bg: ['#efefef', '#d8d8d6'], grid: 'rgba(0,0,0,.07)', ink: '#0b0b0d' },
+  dark: { bg: ['#0a0a0b', '#1a1a1c'], grid: 'rgba(255,255,255,.08)', ink: '#f2f2f2' },
+  cream: { bg: ['#F7F3EE', '#EDE5DA'], grid: 'rgba(60,40,20,.07)', ink: '#1c1814' },
+};
 function placeholderCover(p) {
   const c = document.createElement('canvas');
   const k = LITE ? 1024 / 1600 : 1;                   // LITE: card textures max 1024 px
@@ -3551,22 +3936,34 @@ function placeholderCover(p) {
   const g = c.getContext('2d');
   g.scale(k, k);
   const i = PROJECTS.indexOf(p);
+  const T = CARD_THEMES[p.cardTheme || (i % 2 ? 'dark' : 'light')];
   const grd = g.createLinearGradient(0, 0, 1600, 1000);
-  grd.addColorStop(0, i % 2 ? '#0a0a0b' : '#efefef');
-  grd.addColorStop(1, i % 2 ? '#1a1a1c' : '#d8d8d6');
+  grd.addColorStop(0, T.bg[0]);
+  grd.addColorStop(1, T.bg[1]);
   g.fillStyle = grd;
   g.fillRect(0, 0, 1600, 1000);
-  g.strokeStyle = i % 2 ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.07)';
+  g.strokeStyle = T.grid;
   g.lineWidth = 2;
   for (let x = 0; x <= 1600; x += 100) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1000); g.stroke(); }
   for (let y = 0; y <= 1000; y += 100) { g.beginPath(); g.moveTo(0, y); g.lineTo(1600, y); g.stroke(); }
-  g.fillStyle = i % 2 ? '#f2f2f2' : '#0b0b0d';
+  g.fillStyle = T.ink;
   g.font = '86px Michroma, sans-serif';
   g.textBaseline = 'middle';
   g.fillText(p.title.toUpperCase(), 110, 500);
   g.font = '28px "IBM Plex Mono", monospace';
   g.globalAlpha = 0.6;
   g.fillText(L(p.category).toUpperCase(), 114, 600);
+  if (p.isConcept) {   // small outlined tag, top right
+    const tag = t('conceptTag');
+    g.globalAlpha = 0.75;
+    g.font = '26px "IBM Plex Mono", monospace';
+    if ('letterSpacing' in g) g.letterSpacing = '6px';
+    const tw = g.measureText(tag).width, ph = 54, pw = tw + 52, x1 = 1600 - 90 - pw, y1 = 80;
+    g.strokeStyle = T.ink; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(x1, y1, pw, ph, ph / 2); g.stroke();
+    g.textBaseline = 'middle';
+    g.fillText(tag, x1 + 26, y1 + ph / 2 + 1);
+  }
   return c;
 }
 
@@ -3627,6 +4024,7 @@ async function boot() {
   setupModel(root);
   buildCards();
   buildMobileNav();
+  buildRingNav();
   buildProps();
   buildRotHit();
   dust.material.uniforms.uFloorY.value = M.floorY;
@@ -3649,7 +4047,7 @@ async function boot() {
   setupVideo().catch(() => {});
   info(LITE ? `Quality: LITE (direct render, native MSAA, no shadow maps / post), DPR ${DPR}, dust ${CONFIG.lite.dust}.` : `Quality: MSAA x${msaaSamples()}, SMAA ${fx.smaa ? 'on' : 'off'}, AO ${fx.ao ? 'on' : 'off'}, DOF ${fx.bokeh ? 'on' : 'off'}, reflection ${fx.reflection ? 'on' : 'off'}, DPR ${DPR}${IS_FIREFOX ? ' (Firefox cap 1.5)' : ''}.`);
   info(`Mode: layout ${state.mobile ? 'MOBILE' : 'desktop'}, pipeline ${LITE ? 'LITE' : 'full'}.`);
-  if (DEBUG) window.__pf = { screenShader, buildScreenHint, onResize, THREE, scene, camera, renderer, composer, aoPass, bokehPass, smaaPass, fx, cam, props, dust, key, perf, CONFIG, state, cards, M, fallbacks, pose,
+  if (DEBUG) window.__pf = { glitch, setScreenContent, PROJECTS, frontOfScreen, screenShader, buildScreenHint, onResize, ring, ringGeo, THREE, scene, camera, renderer, composer, aoPass, bokehPass, smaaPass, fx, cam, props, dust, key, perf, CONFIG, state, cards, M, fallbacks, pose,
     logo, logoR, logoScene, logoCam, echoExpand, echoCollapse, renderLogo, cyc, cycUniforms, mirror, rot, pedestal, monitor, LITE, liteDPR, act, carousel, setScreenContent, screenState, setDPR };
 
   progress.done = true;
