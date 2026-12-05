@@ -502,9 +502,8 @@ const CONFIG = {
   exposure: 1.0,
   introExposure: 0.55,
   envIntensity: 0.4,
-  screenMax: 0.85,
   // desktop monitor: idle gradient until a card is hovered. idleHint: faint "HOVER A PROJECT" over the idle screen
-  monitor: { idleHint: false, hintText: 'HOVER A PROJECT', hintOpacity: 0.35 },
+  monitor: { screenBrightness: 0.92, glassOpacity: 0.08, idleHint: false, hintText: 'HOVER A PROJECT', hintOpacity: 0.35 },
   lights: { key: 26, rim: 9, rimReach: 4, hemi: 0.35, screen: 1.0 },
   shadow: { mapDesktop: 4096, mapMobile: 2048, radius: 6, bias: -0.0005, normalBias: 0.02 },
   contactRing: { opacity: 0.25, shadow: 0.55 },
@@ -1197,13 +1196,46 @@ function buildScreenHint() {
 buildScreenHint();
 
 screenRT.texture.anisotropy = 8;   // raised to the GPU max once the renderer exists (setupModel)
-// map + emissiveMap = the composited screen. Emission carries the image; the faint albedo (scaled by power in tick)
-// plus roughness 0.15 gives a subtle glass reflection of the lights. Tone mapped like everything else.
-const screenMat = new THREE.MeshStandardMaterial({
-  color: 0x000000, map: screenRT.texture, roughness: 0.15, metalness: 0,
-  emissive: 0xffffff, emissiveMap: screenRT.texture, emissiveIntensity: 0, toneMapped: true,
+// The monitor shows the composited screen UNLIT and NOT tone mapped, so a screenshot reads 1:1 like the <img> in the
+// modal (x screenBrightness). LITE renders to the canvas, where toneMapped:false is honoured. The full pipeline tone
+// maps the whole frame once in OutputPass, so there the shader pre-applies the exact inverse of three's Neutral curve
+// (uInvTM) and OutputPass lands back on the original value. colorspace_fragment does the sRGB encode when rendering to
+// the canvas (a no-op into the composer's linear target). No tonemapping_fragment on purpose.
+const screenMat = new THREE.ShaderMaterial({
+  uniforms: { map: { value: screenRT.texture }, uGain: { value: 0 }, uExposure: { value: 1 }, uInvTM: { value: 0 } },
+  vertexShader: /* glsl */`varying vec2 vUv;
+    void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: /* glsl */`uniform sampler2D map; uniform float uGain, uExposure, uInvTM; varying vec2 vUv;
+    // inverse of NeutralToneMapping (three r170 / Khronos PBR Neutral) for outputs below 1
+    vec3 invNeutral(vec3 y){
+      const float SC = 0.8 - 0.04, Desat = 0.15, d = 1. - SC;
+      y = min(y, vec3(.995));
+      float np = max(y.r, max(y.g, y.b));
+      if (np >= SC) {
+        float peak = d * d / (1. - np) - d + SC;
+        float g = 1. - 1. / (Desat * (peak - np) + 1.);
+        y = (y - g * np) / (1. - g) * (peak / np);
+      }
+      float ym = min(y.r, min(y.g, y.b));
+      float off = 0.04;
+      if (ym < 0.04) { float x = sqrt(max(ym, 0.) / 6.25); off = x - ym; }
+      return (y + off) / uExposure;
+    }
+    void main(){
+      vec3 c = texture2D(map, vUv).rgb * uGain;
+      if (uInvTM > .5) c = invNeutral(c);
+      gl_FragColor = vec4(c, 1.);
+      #include <colorspace_fragment>
+    }`,
+  toneMapped: false, fog: false, lights: false,
 });
-const SCREEN_ALBEDO = 0.12;
+// Glass: the same Screen geometry drawn again just in front (polygonOffset), black, additive at ~8%, so it adds a faint
+// env reflection without dimming or tinting the image. Desktop only.
+const screenGlassMat = new THREE.MeshPhysicalMaterial({
+  color: 0x000000, metalness: 0, roughness: 0.1, transparent: true, opacity: CONFIG.monitor.glassOpacity,
+  blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
+});
+let screenGlass = null;
 const idleScreenColor = C('#3a3a3e');
 const screenState = { power: 0, current: null, prev: null, mixTween: null, prevColor: idleScreenColor.clone(), curColor: idleScreenColor.clone(), lightColor: new THREE.Color() };
 
@@ -1248,6 +1280,7 @@ function screenDefault() {
   return PROJECTS[carousel.index] || null;
 }
 function showScreenDefault() {
+  if (screenGlass) screenGlass.visible = !state.mobile;
   screenShader.uniforms.uKen.value = state.mobile && !state.reduced ? 1 : 0;
   screenShader.uniforms.uHintOn.value = CONFIG.monitor.idleHint && !state.mobile ? 1 : 0;
   setScreenContent(screenDefault());
@@ -1363,9 +1396,14 @@ function setupModel(root) {
     o.castShadow = true; o.receiveShadow = true;
   });
   const origScreenMat = Array.isArray(screenMesh.material) ? screenMesh.material[0] : screenMesh.material;
-  info(`Screen mesh "${screenMesh.name}" found, original material "${origScreenMat?.name || '(unnamed)'}" replaced by emissive screen material.`);
+  info(`Screen mesh "${screenMesh.name}" found, original material "${origScreenMat?.name || '(unnamed)'}" replaced by the unlit screen material.`);
   screenMesh.material = screenMat;
   screenMesh.castShadow = false;
+  screenGlass = new THREE.Mesh(screenMesh.geometry, screenGlassMat);
+  screenGlass.name = 'ScreenGlass';
+  screenGlass.renderOrder = 1;
+  screenGlass.visible = !state.mobile;
+  screenMesh.add(screenGlass);
 
   // ---- rotation axis + front direction ----
   const restRot = monitor.rotation.y;
@@ -3381,8 +3419,12 @@ function tick(now = performance.now()) {
   updateProps(dt, elapsed);
   updateBackdrop();
   updateScreenLight();
-  screenMat.emissiveIntensity = CONFIG.screenMax * screenState.power;
-  screenMat.color.setScalar(SCREEN_ALBEDO * screenState.power);
+  {
+    const su = screenMat.uniforms;
+    su.uGain.value = Math.pow(CONFIG.monitor.screenBrightness, 2.2) * screenState.power;   // brightness is in display (sRGB) terms
+    su.uExposure.value = renderer.toneMappingExposure;
+    su.uInvTM.value = composer && renderer.toneMapping === THREE.NeutralToneMapping ? 1 : 0;
+  }
   if (screenState.power > 0.001) {
     screenShader.uniforms.uTime.value = elapsed;
     renderer.setRenderTarget(screenRT);
