@@ -564,7 +564,16 @@ const CONFIG = {
   // ---- logo ----
   logo: {
     maxW: 520, vw: 0.46,       // intro size: min(46vw, 520px) for echo_0
-    colors: ['#f2f2f2', '#b9b9b9', '#7a7a7a', '#3d3d3d', '#141414'],   // echo_0 (front) .. echo_4 (back)
+    // Expanded echo, built in code (the GLB's own echo offsets are ignored). Copy i (1..count), relative to echo_0,
+    // in units of the word height H: offset = step * H * i (x right, y up, z toward the camera), scale = 1 + scaleStep * i
+    // (about the word's center). Copies past `count` stay hidden.
+    echo: {
+      count: 3, step: [0.06, 0.10, -0.35], scaleStep: 0.03,
+      tones: ['#f4f4f2', '#9a9a9a', '#4a4a4a', '#1a1a1a'],   // echo_0 (front) .. echo_count (back)
+      expand: { duration: 0.5, ease: 'expo.out', stagger: 0.04 },     // front-to-back
+      collapse: { duration: 0.35, ease: 'power3.in', stagger: 0.03 }, // back-to-front
+    },
+    tilt: 6,                   // deg: hover tilt toward the pointer (whole logo, all copies together; desktop)
     autoplayTouch: 0.8,        // s after the intro starts (touch devices)
     autoplayDesktop: 3,        // s without a hover (desktop)
     hold: 1.2,
@@ -1754,8 +1763,9 @@ const logo = {
   kind: null,            // 'echo' | 'wire' | 'text'
   fit: null,             // group: front copy centered at the origin, 1 unit wide
   frontMat: null,
-  echoes: [],            // echo_1..echo_4: { mesh, to: { pos, scale }, k }
-  tl: null, open: false,
+  echoes: [],            // echo_1..echo_count: { mesh, k, home: { pos, scale }, to: { pos, scale } }
+  open: false,
+  tilt: { x: 0, y: 0, tx: 0, ty: 0, t: 0 },   // shared hover tilt (rad): current, target, last frame time
   aspect: 0.3, pad: 0.06,
   active: false,         // canvas shown + rendered every frame
   pose: { cx: 0, cy: 0, w: 100, fy: 0 },   // px: center, echo_0 width, float offset (up)
@@ -1776,38 +1786,110 @@ function fitLogo(obj, front) {
   return fit;
 }
 
+/** Counters (the holes in "e") of the front word: invisible depth-only plugs inside them, so the copies behind
+ *  never show through a counter while the background still does (the logo canvas is transparent). The hole
+ *  outlines are read from the front cap of echo_0's mesh (local +Y faces the camera): boundary loops of the cap
+ *  triangles, a loop lying inside another loop is a hole. */
+function addCounterPlugs(front) {
+  let made = 0;
+  front.traverse((o) => {
+    if (!o.isMesh || o.userData.plug) return;
+    const g = o.geometry, P = g.attributes.position, idx = g.index;
+    g.computeBoundingBox();
+    const yTop = g.boundingBox.max.y, yMid = (g.boundingBox.min.y + g.boundingBox.max.y) / 2, eps = 1e-4;
+    // weld vertices by position (the cap may be non-indexed or split)
+    const keyOf = new Map(), pts = [], vid = (i) => {
+      const k = `${P.getX(i).toFixed(5)},${P.getZ(i).toFixed(5)}`;
+      let v = keyOf.get(k); if (v === undefined) { v = pts.length; keyOf.set(k, v); pts.push(new THREE.Vector2(P.getX(i), P.getZ(i))); }
+      return v;
+    };
+    const edges = new Map(), triCount = idx ? idx.count / 3 : P.count / 3;
+    for (let t = 0; t < triCount; t++) {
+      const ii = [0, 1, 2].map((j) => (idx ? idx.getX(t * 3 + j) : t * 3 + j));
+      if (ii.some((i) => P.getY(i) < yTop - eps)) continue;   // front cap triangles only
+      const v = ii.map(vid);
+      for (let j = 0; j < 3; j++) { const a = v[j], b = v[(j + 1) % 3], k = a < b ? `${a}_${b}` : `${b}_${a}`;
+        const e = edges.get(k); if (e) e.n++; else edges.set(k, { a, b, n: 1 }); }
+    }
+    const next = new Map();
+    for (const e of edges.values()) if (e.n === 1) { (next.get(e.a) || next.set(e.a, []).get(e.a)).push(e.b); (next.get(e.b) || next.set(e.b, []).get(e.b)).push(e.a); }
+    const used = new Set(), loops = [];
+    for (const start of next.keys()) {
+      if (used.has(start)) continue;
+      const loop = [start]; used.add(start);
+      let prev = -1, cur = start;
+      for (;;) {
+        const nb = next.get(cur).find((n) => n !== prev && !used.has(n));
+        if (nb === undefined) break;
+        loop.push(nb); used.add(nb); prev = cur; cur = nb;
+      }
+      if (loop.length >= 3) loops.push(loop.map((i) => pts[i]));
+    }
+    const inside = (p, poly) => { let c = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j];
+        if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) c = !c; }
+      return c; };
+    const holes = loops.filter((L, i) => loops.some((M, j) => j !== i && inside(L[0], M)));
+    if (!holes.length) return;
+    const pos = [];
+    holes.forEach((h) => {
+      THREE.ShapeUtils.triangulateShape(h, []).forEach((t) => t.forEach((k) => pos.push(h[k].x, yMid, h[k].y)));
+    });
+    const pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const plug = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }));
+    plug.userData.plug = true;
+    plug.renderOrder = -1;   // depth first, before any copy
+    o.add(plug);
+    made += holes.length;
+  });
+  if (DEBUG) info(`Logo: ${made} counter plug(s) in the front word.`);
+  return made;
+}
+
 function buildEchoLogo(emblem) {
   emblem.removeFromParent();
   emblem.position.set(0, 0, 0);
   emblem.scale.set(1, 1, 1);
   // The GLB's text faces local +Y. Replacing the root rotation with +90deg about X turns echo_0 to the camera (+Z), upright.
   emblem.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
-  const nodes = [0, 1, 2, 3, 4].map((i) => emblem.getObjectByName(`Lee_echo_${i}`));
+  const E = LG.echo;
+  const nodes = [];
+  for (let i = 0; i <= E.count; i++) nodes.push(emblem.getObjectByName(`Lee_echo_${i}`));
   if (!nodes[0]) { warn('"Lee_echo_0" not found in the echo logo GLB.'); return null; }
+  // copies past E.count (e.g. Lee_echo_4) are removed entirely
+  for (let i = E.count + 1; ; i++) { const n = emblem.getObjectByName(`Lee_echo_${i}`); if (!n) break; n.removeFromParent(); }
   nodes.forEach((n, i) => {
     if (!n) { warn(`"Lee_echo_${i}" not found in the echo logo GLB, skipping that copy.`); return; }
-    const mat = logoMaterial(LG.colors[i]);
+    const mat = logoMaterial(E.tones[Math.min(i, E.tones.length - 1)]);
     n.traverse((o) => { if (o.isMesh) o.material = mat; });
     if (i === 0) logo.frontMat = mat;
   });
+  addCounterPlugs(nodes[0]);
+  // Echo targets in the emblem's local space. The emblem is rotated +90deg about X, so a view-space offset
+  // (dx right, dy up, dz toward the camera) is (dx, dz, -dy) locally. H = word height, c = echo_0's center.
+  emblem.updateMatrixWorld(true);
+  const fb = new THREE.Box3().setFromObject(nodes[0]);
+  const H = fb.max.y - fb.min.y;
+  const c = emblem.worldToLocal(fb.getCenter(new THREE.Vector3())).sub(nodes[0].position);
   const fit = fitLogo(emblem, nodes[0]);
-  // copies start collapsed exactly behind echo_0 (a hair further back, so they never z-fight)
-  logo.echoes = nodes.slice(1).map((n, i) => n && { mesh: n, k: i + 1, to: { pos: n.position.clone(), scale: n.scale.clone() } }).filter(Boolean);
-  logo.echoes.forEach((e) => { e.mesh.position.set(0, -0.004 * e.k, 0); e.mesh.scale.set(1, 1, 1); e.mesh.visible = false; });
-  // one timeline: play() = slide out front-to-back, reverse() = retract back-to-front
-  const tl = gsap.timeline({ paused: true, onStart: () => setEchoesVisible(true), onReverseComplete: () => setEchoesVisible(false) });
-  logo.echoes.forEach((e, i) => {
-    const o = { duration: 0.55, ease: 'back.out(1.4)' };
-    tl.to(e.mesh.position, { x: e.to.pos.x, y: e.to.pos.y, z: e.to.pos.z, ...o }, i * 0.09);
-    tl.to(e.mesh.scale, { x: e.to.scale.x, y: e.to.scale.y, z: e.to.scale.z, ...o }, i * 0.09);
-  });
-  logo.tl = tl;
+  logo.echoes = nodes.slice(1).map((n, j) => {
+    if (!n) return null;
+    const k = j + 1, sc = 1 + E.scaleStep * k;
+    const off = new THREE.Vector3(E.step[0] * H * k, E.step[2] * H * k, -E.step[1] * H * k);
+    // scale about the word center: shift by (1 - s) * c so the copy grows evenly instead of from its pivot
+    const to = { pos: nodes[0].position.clone().add(off).addScaledVector(c, 1 - sc), scale: sc };
+    // collapsed: exactly behind echo_0, a hair further back so it never z-fights
+    const home = { pos: nodes[0].position.clone().add(new THREE.Vector3(0, -0.004 * k, 0)), scale: 1 };
+    n.position.copy(home.pos); n.scale.setScalar(1); n.visible = false;
+    return { mesh: n, k, home, to };
+  }).filter(Boolean);
   logo.kind = 'echo';
   return fit;
 }
 
 function buildSingleLogo(root) {
-  const mat = logoMaterial(LG.colors[0]);
+  const mat = logoMaterial(LG.echo.tones[0]);
   root.traverse((o) => { if (o.isMesh) o.material = mat; });
   logo.frontMat = mat;
   logo.kind = 'wire';
@@ -1826,7 +1908,7 @@ async function buildTextLogo(text) {
   g.fillText(text, 20, 130);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, color: C(LG.colors[0]) });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, color: C(LG.echo.tones[0]) });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(c.width / c.height, 1), mat);
   logo.frontMat = mat;
   logo.kind = 'text';
@@ -1877,27 +1959,47 @@ function makeLogoPNG() {
 }
 
 function setEchoesVisible(v) { logo.echoes.forEach((e) => { e.mesh.visible = v; }); }
+const hasEcho = () => logo.echoes.length > 0;
+/** Tween every copy to its 'to' (expand) or 'home' (collapse) pose. All copies move together with a short stagger,
+ *  so they snap into separate layers instead of trailing each other. */
+function tweenEchoes(open) {
+  const o = open ? LG.echo.expand : LG.echo.collapse, n = logo.echoes.length;
+  logo.echoes.forEach((e, i) => {
+    const t = open ? e.to : e.home, delay = (open ? i : n - 1 - i) * o.stagger;
+    gsap.killTweensOf([e.mesh.position, e.mesh.scale]);
+    const v = { duration: o.duration, ease: o.ease, delay, overwrite: true };
+    gsap.to(e.mesh.position, { x: t.pos.x, y: t.pos.y, z: t.pos.z, ...v });
+    gsap.to(e.mesh.scale, { x: t.scale, y: t.scale, z: t.scale, ...v,
+      onComplete: !open && i === 0 ? () => { if (!logo.open) setEchoesVisible(false); } : undefined });
+  });
+}
+const echoExpandTime = () => LG.echo.expand.duration + (logo.echoes.length - 1) * LG.echo.expand.stagger;
 function echoExpand() {
-  if (!logo.tl) return;
+  if (!hasEcho()) return;
   logo.open = true;
-  logo.tl.timeScale(1).play();
+  setEchoesVisible(true);
+  tweenEchoes(true);
 }
 function echoCollapse(instant = false) {
-  if (!logo.tl) return;
+  if (!hasEcho()) return;
   logo.open = false;
-  if (instant) { logo.tl.pause(0); setEchoesVisible(false); return; }
-  logo.tl.timeScale(0.55 / 0.4).reverse();   // each copy retracts in ~0.4s
+  if (instant) {
+    logo.echoes.forEach((e) => { gsap.killTweensOf([e.mesh.position, e.mesh.scale]); e.mesh.position.copy(e.home.pos); e.mesh.scale.setScalar(1); });
+    setEchoesVisible(false);
+    return;
+  }
+  tweenEchoes(false);
 }
 function killEchoAuto() { logo.autoCall?.kill(); logo.holdCall?.kill(); logo.autoCall = logo.holdCall = null; }
 /** Expand -> hold -> collapse, once. Touch: shortly after the intro starts. Desktop: only if nobody hovered the logo. */
 function scheduleEchoAutoPlay() {
   killEchoAuto();
-  if (!logo.tl || state.reduced) return;
+  if (!hasEcho() || state.reduced) return;
   const touch = state.coarse || state.mobile;
   logo.autoCall = gsap.delayedCall(touch ? LG.autoplayTouch : LG.autoplayDesktop, () => {
     if (state.stage !== 1 || logo.hovered || (!touch && logo.hoveredOnce)) return;
     echoExpand();
-    logo.holdCall = gsap.delayedCall(logo.tl.duration() + LG.hold, () => { if (!logo.hovered) echoCollapse(); });
+    logo.holdCall = gsap.delayedCall(echoExpandTime() + LG.hold, () => { if (!logo.hovered) echoCollapse(); });
   });
 }
 
@@ -1907,9 +2009,18 @@ logoHit.addEventListener('pointerenter', (e) => {
   killEchoAuto();
   echoExpand();
 });
+// shared hover tilt toward the pointer (applied to the whole logo, so every copy tilts together, no per-copy lag)
+logoHit.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch' || state.reduced || state.stage !== 1) return;
+  const r = logoHit.getBoundingClientRect(), a = LG.tilt * DEG;
+  const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+  const ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+  logo.tilt.ty = nx * a; logo.tilt.tx = ny * a;
+});
 logoHit.addEventListener('pointerleave', (e) => {
   if (e.pointerType === 'touch') return;
   logo.hovered = false;
+  logo.tilt.tx = logo.tilt.ty = 0;
   if (state.stage === 1) echoCollapse();
 });
 // touch: a tap on the logo toggles the echo and does NOT continue the intro (taps elsewhere do)
@@ -1933,6 +2044,11 @@ function renderLogo() {
   const u = logoUnitsPerPx(), p = logo.pose;
   logoRoot.position.set((p.cx - innerWidth / 2) * u, (innerHeight / 2 - p.cy + p.fy) * u, 0);
   logoRoot.scale.setScalar(p.w * u);
+  const T = logo.tilt, now = performance.now(), dt = Math.min(0.05, T.t ? (now - T.t) / 1000 : 0);
+  T.t = now;
+  const k = 1 - Math.exp(-dt * 10);
+  T.x += (T.tx - T.x) * k; T.y += (T.ty - T.y) * k;
+  logo.fit.rotation.set(T.x, T.y, 0);
   logoR.render(logoScene, logoCam);
   if (state.stage === 1) {   // invisible hit box hugging the word
     const w = p.w + 32, h = p.w * logo.aspect + 32;
@@ -1953,8 +2069,9 @@ function showIntroLogo() {
   logoEl.classList.remove('ready');
   logo.hovered = false;
   logo.hoveredOnce = false;
-  if (logo.frontMat) logo.frontMat.color.copy(C(LG.colors[0]));
+  if (logo.frontMat) logo.frontMat.color.copy(C(LG.echo.tones[0]));
   echoCollapse(true);
+  Object.assign(logo.tilt, { x: 0, y: 0, tx: 0, ty: 0 });
   centerLogoPose();
   logoCanvas.hidden = false;
   logo.active = true;
@@ -1975,6 +2092,7 @@ function flyLogoToHeader(duration) {
   killEchoAuto();
   logo.floatTween?.kill();
   logoHit.classList.remove('on');
+  logo.tilt.tx = logo.tilt.ty = 0;
   echoCollapse();
   const r = logoEl.getBoundingClientRect();
   const ink = C(P.ink);
