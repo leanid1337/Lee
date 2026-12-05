@@ -83,6 +83,9 @@ a{color:inherit}
    veil fades). There the veil only darkens; the intro depth of field still softens the scene. */
 .ff .veil{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.34)}
 .labels{position:fixed;inset:0;z-index:3;pointer-events:none}
+/* bottom darkening: above the canvas (and the intro veil), below card labels and all UI. Values: CONFIG.ui.bottomFade */
+.bottom-fade{position:fixed;left:0;right:0;bottom:0;z-index:2;pointer-events:none;height:var(--bf-h, 28vh);
+  background:var(--bf-bg, linear-gradient(to top, rgba(0,0,0,.55) 0%, rgba(0,0,0,.25) 45%, rgba(0,0,0,0) 100%))}
 /* bottom corners sit on the black floor (strong); the top edge is the white wall (barely touched) */
 .vignette{position:fixed;inset:0;z-index:7;pointer-events:none;background:
   radial-gradient(70% 55% at 0% 100%, rgba(0,0,0,.6) 0%, transparent 70%),
@@ -146,8 +149,7 @@ a{color:inherit}
 .ring-arrow{position:fixed;top:0;z-index:7;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:17px;line-height:1;
   color:#0b0b0d;background:#fff;border:0;box-shadow:0 2px 10px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06);cursor:pointer;
   opacity:0;visibility:hidden;pointer-events:auto;transition:opacity .3s,visibility .3s,transform .2s,box-shadow .2s}
-.ring-arrow.prev{left:max(24px, env(safe-area-inset-left))}
-.ring-arrow.next{right:max(24px, env(safe-area-inset-right))}
+.ring-arrow{left:0}   /* x and y set per layout in placeRingArrows() (side gutters) */
 .ring-arrow.on{opacity:1;visibility:visible}
 .ring-arrow:hover{box-shadow:0 4px 16px rgba(0,0,0,.26),0 0 0 1px rgba(0,0,0,.08)}
 .ring-arrow:focus-visible{outline:2px solid #0b0b0d;outline-offset:3px}
@@ -326,6 +328,7 @@ a{color:inherit}
 
 <canvas id="gl" aria-hidden="true"></canvas>
 <div class="veil" id="veil"></div>
+<div class="bottom-fade" id="bottom-fade" aria-hidden="true"></div>
 <div class="labels" id="labels"></div>
 <div class="vignette"></div>
 
@@ -490,7 +493,6 @@ const CONFIG = {
     glb:   'assets/scene.glb?v=e7e320ca',            // ?v = content hash: bump when the file changes (immutable cache)
     logoEcho: 'assets/logo-lee-echo.glb?v=2398dc4e',   // main logo: Lee_echo_0 (front) .. Lee_echo_4 (back) under "LeeEmblem"
     logoWire: 'assets/logo-lee.glb?v=cffc9c94',        // fallback if the echo logo fails to load
-    video: 'assets/screen-idle.mp4',
     draco: 'vendor/draco-r170/',               // local decoder (wasm), preloaded at startup
   },
   nodes: { monitor: 'Monitor', screen: 'Screen', pedestal: 'Pedestal' },
@@ -522,10 +524,15 @@ const CONFIG = {
   exposure: 1.0,
   introExposure: 0.55,
   envIntensity: 0.4,
-  // desktop monitor: idle gradient until a card is hovered. idleHint: faint "HOVER A PROJECT" over the idle screen
-  monitor: { screenBrightness: 0.92, glassOpacity: 0.08, idleHint: false, hintText: 'HOVER A PROJECT', hintOpacity: 0.35,
-    // pixel-glitch trail under the cursor (desktop only). Original pink look: edgeColor '#ff3d8a', coreColor '#ffd1e6'
-    glitch: { enabled: true, coreColor: '#ffffff', edgeColor: '#9a9a9a', res: [96, 40], fade: 0.92, radius: 4, stretch: 1.2, smear: 0.08, inDur: 0.2, outDur: 0.6 } },
+  // desktop monitor: dithered idle field until a card is hovered
+  // DOM overlay at the bottom of the viewport (pointer-events none): height + gradient stops [alpha, position %]
+  ui: { bottomFade: { height: '28vh', mobileHeight: '22vh', stops: [[0.55, 0], [0.25, 45], [0, 100]] } },
+  monitor: { screenBrightness: 0.92, glassOpacity: 0.08,
+    // desktop idle screen: animated noise field as an ordered (8x8 Bayer) dither on a coarse cell grid, 4 grey levels
+    idle: { cells: [240, 102], speed: 0.04, levels: ['#050505', '#2a2a2a', '#6e6e6e', '#d9d9d9'] },
+    // pixel-glitch trail under the cursor (desktop only). 3-stop tint by trail intensity: edge -> mid -> core.
+    // The ONLY pink in the site: don't reuse these colours anywhere else.
+    glitch: { enabled: true, edgeColor: '#ff3d6e', midColor: '#ff8fb3', coreColor: '#ffffff', res: [96, 40], fade: 0.92, radius: 4, stretch: 1.2, smear: 0.08, inDur: 0.2, outDur: 0.6 } },
   lights: { key: 26, rim: 9, rimReach: 4, hemi: 0.35, screen: 1.0 },
   shadow: { mapDesktop: 4096, mapMobile: 2048, radius: 6, bias: -0.0005, normalBias: 0.02 },
   contactRing: { opacity: 0.25, shadow: 0.55 },
@@ -581,10 +588,13 @@ const CONFIG = {
   },
 
   // ---- project cards ----
-  // desktop: cards on a ring around the podium axis. step = 360 / max(n, minSlots). Fewer projects than slots: the
-  // ring clamps so the front pair is always two real cards (the gap stays behind); from minSlots up it wraps.
+  // desktop: cards on a ring around the podium axis, even spacing: step = 360 / max(n, minSlots) (3 projects: front pair
+  // at -60/+60deg, back slot at 180deg straight behind the monitor). The ring loops (n > 2). The card at 180deg is raised
+  // so ~backShow of it shows above the monitor (scaled backScale, dimmed backDim, fogged backFogMix toward backFog);
+  // any other back slot (n > 3) fades out. Look values follow the card's angle continuously while the ring turns.
   // Desktop input: the edge arrow buttons and keyboard left/right only (no wheel, no drag; the podium drag is separate).
-  ring: { minSlots: 4, stiffness: 120, damping: 22, backScale: 0.85, backDim: 0.6, propMargin: 0.08 },
+  // arrowGutter: px kept free beside the front pair for the 48px arrows (32px centre + 24 + gap); cards shrink to fit.
+  ring: { minSlots: 3, arrowGutter: 72, stiffness: 120, damping: 22, backScale: 0.8, backDim: 0.55, backFog: '#d6d6d4', backFogMix: 0.35, backShow: 0.4, propMargin: 0.08 },
   cards: { aspect: 16 / 10, widthFrac: 0.27, gapFrac: 0.025, tiltDeg: 14, z: 0.3, shadowOpacity: 0.4,
     // mobile: one card at a time, ~82% of the viewport wide, the neighbour peeking at the edge
     mobileWidthFrac: 0.82, mobileMaxH: 0.235, mobileY: -0.36, mobileStep: 1.1, switchDeg: 18, switchDur: 0.6,
@@ -1157,8 +1167,8 @@ function applyQuality() {
 /* ---------- screen content (rendered into a texture, used as emissive map) ---------- */
 const white1 = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
 white1.needsUpdate = true;
-// The monitor shows this render target: the compositor below crossfades (uMix) between two sources (idle gradient /
-// video / a project's 21:9 screenshot) into it every frame. Sampled through the GLB's own UVs (glTF convention:
+// The monitor shows this render target: the compositor below crossfades (uMix) between two sources (the
+// dithered field / a project's 21:9 screenshot) into it every frame. Sampled through the GLB's own UVs (glTF convention:
 // v = 0 at the top), so every source texture is uploaded with flipY = false and drawn without repeat/offset.
 const SCREEN_ASPECT = 2560 / 1080;
 const screenRT = new THREE.WebGLRenderTarget(LITE ? 1024 : 1280, LITE ? 432 : 540, {
@@ -1173,38 +1183,56 @@ const screenShader = new THREE.ShaderMaterial({
     uTime: { value: 0 }, uMix: { value: 1 },
     uPrev: { value: white1 }, uCur: { value: white1 },
     uPrevIdle: { value: 1 }, uCurIdle: { value: 1 },
-    uVideo: { value: white1 }, uHasVideo: { value: 0 }, uVideoAspect: { value: 16 / 9 },
     uScreenAspect: { value: SCREEN_ASPECT },
     uKen: { value: 0 },
-    uHint: { value: white1 }, uHintOn: { value: 0 },   // CONFIG.monitor.idleHint: text over the idle source only   // mobile layout: slow vertical pan of the screenshot (+-4% over 8 s)
-    uBrand: { value: C('#242426') }, uDeep: { value: C('#050505') }, uLight: { value: C('#4a4a4c') },   // monochrome idle: black <-> dark grey
+    // dithered idle field: uIdleTime only advances without reduced motion (static frame otherwise)
+    uIdleTime: { value: 0 }, uCells: { value: new THREE.Vector2(...CONFIG.monitor.idle.cells) },
+    uLevels: { value: CONFIG.monitor.idle.levels.map((h) => C(h)) },
     // pixel-glitch trail (desktop hover): R = intensity, G = signed horizontal velocity, sampled NEAREST
     uTrail: { value: white1 }, uTrailRes: { value: new THREE.Vector2(...CONFIG.monitor.glitch.res) }, uGlitchOn: { value: 0 }, uHover: { value: 0 }, uSmear: { value: CONFIG.monitor.glitch.smear },
-    uCore: { value: C(CONFIG.monitor.glitch.coreColor) }, uEdge: { value: C(CONFIG.monitor.glitch.edgeColor) },
+    uCore: { value: C(CONFIG.monitor.glitch.coreColor) }, uMid: { value: C(CONFIG.monitor.glitch.midColor) }, uEdge: { value: C(CONFIG.monitor.glitch.edgeColor) },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
   fragmentShader: /* glsl */`
-    uniform float uTime, uMix, uPrevIdle, uCurIdle, uHasVideo, uVideoAspect, uScreenAspect, uKen, uHintOn, uGlitchOn, uHover, uSmear;
-    uniform sampler2D uPrev, uCur, uVideo, uHint, uTrail;
-    uniform vec2 uTrailRes;
-    uniform vec3 uBrand, uDeep, uLight, uCore, uEdge;
-    varying vec2 vUv;
-    vec2 coverUv(vec2 uv, float ta){
-      float sa = uScreenAspect;
-      vec2 s = sa > ta ? vec2(1., ta / sa) : vec2(sa / ta, 1.);
-      return (uv - .5) * s + .5;
+    uniform float uTime, uMix, uPrevIdle, uCurIdle, uScreenAspect, uKen, uGlitchOn, uHover, uSmear, uIdleTime;
+    uniform sampler2D uPrev, uCur, uTrail;
+    uniform vec2 uTrailRes, uCells;
+    uniform vec3 uCore, uMid, uEdge;
+    uniform vec3 uLevels[4];
+    float hash12(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    /** Same 3-stop pink tint as the cursor trail: edge 0.15-0.35 @70%, mid 0.35-0.6 @70%, core >0.6 @100%. */
+    vec3 glitchTint(vec3 col, float tc){
+      float kMid = smoothstep(.3, .4, tc), kCore = smoothstep(.55, .65, tc);
+      vec3 tint = mix(mix(uEdge, uMid, kMid), uCore, kCore);
+      return mix(col, tint, smoothstep(.12, .18, tc) * mix(.7, 1., kCore));
     }
+    varying vec2 vUv;
+    // value noise + fbm (2-3 octaves), domain-warped
+    float vnoise(vec2 p){
+      vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f);
+      return mix(mix(hash12(i), hash12(i + vec2(1., 0.)), u.x), mix(hash12(i + vec2(0., 1.)), hash12(i + vec2(1., 1.)), u.x), u.y);
+    }
+    float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 3; i++) { v += a * vnoise(p); p = p * 2.03 + 17.1; a *= .5; } return v / .875; }
+    float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
+    float bayer8(vec2 a){ return bayer2(.25 * a) * .0625 + bayer2(.5 * a) * .25 + bayer2(a); }   // 0..1, 64 thresholds
+    /** Idle: slow flow field (smoke / liquid under glass) quantised to a coarse cell grid and ordered-dithered
+     *  (8x8 Bayer) into 4 grey levels; faint scanlines every 2 cells and a soft vignette. */
     vec3 idle(vec2 uv){
-      if (uHasVideo > .5) return texture(uVideo, coverUv(uv, uVideoAspect)).rgb;
-      vec2 p = uv * vec2(uScreenAspect, 1.);
-      float t = uTime * .22;
-      float n = sin(p.x * 1.6 + t * 2.1) + sin(p.y * 2.4 - t * 1.4) + sin((p.x + p.y) * 1.2 + t * 1.7) + sin(length(p - vec2(1.2,.5)) * 3. - t * 2.6);
-      n = n * .125 + .5;
-      vec3 c = mix(uDeep, uBrand, smoothstep(.15, .62, n));
-      c = mix(c, uLight, smoothstep(.66, .97, n) * .7);
-      vec2 h = vec2(.5 + .32 * sin(t * 1.3), .5 + .22 * cos(t * 1.1));
-      c += uLight * .25 * exp(-pow(length((uv - h) * vec2(uScreenAspect, 1.)) * 2.4, 2.));
-      c *= .93 + .07 * sin(uv.y * 700.);
+      vec2 cell = floor(uv * uCells), cuv = (cell + .5) / uCells;
+      vec2 p = cuv * vec2(uScreenAspect, 1.) * 1.6;
+      float t = uIdleTime;
+      p.y -= t * .25;                                                   // very slow vertical drift
+      vec2 q = vec2(fbm(p + vec2(0., t)), fbm(p + vec2(5.2, 1.3) - t));
+      vec2 r = vec2(fbm(p + 1.6 * q + vec2(1.7, 9.2) + .5 * t), fbm(p + 1.6 * q + vec2(8.3, 2.8) - .3 * t));
+      float v = fbm(p + 1.8 * r);
+      v = smoothstep(.36, .9, v);
+      v = pow(v, 2.3);                                                  // mostly dark, highlights rare
+      vec2 d = (cuv - .5) * vec2(uScreenAspect / 2.37, 1.);
+      v *= 1. - smoothstep(.25, .75, length(d * vec2(.75, 1.3)));       // soft vignette
+      float x = v * 3., b = bayer8(cell);
+      float k = floor(x) + step(b, fract(x) - 1e-4);                    // ordered dither between neighbouring levels
+      vec3 c = k < .5 ? uLevels[0] : k < 1.5 ? uLevels[1] : k < 2.5 ? uLevels[2] : uLevels[3];
+      if (mod(cell.y, 2.) > .5) c *= .94;                               // scanlines every 2 cells
       return c;
     }
     /** The composited screen (idle / screenshots crossfade + hint) at uv. */
@@ -1214,13 +1242,8 @@ const screenShader = new THREE.ShaderMaterial({
       vec3 a = uPrevIdle > .5 ? idle(uv) : texture(uPrev, su).rgb;
       vec3 b = uCurIdle  > .5 ? idle(uv) : texture(uCur,  su).rgb;
       vec3 col = mix(a, b, uMix);
-      if (uHintOn > .5) {   // weighted by how much of the mix is idle, slow pulse
-        float idleW = mix(uPrevIdle, uCurIdle, uMix);
-        col = mix(col, vec3(1.), texture(uHint, uv).a * idleW * (.8 + .2 * sin(uTime * 1.8)));
-      }
       return col;
     }
-    float hash12(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     void main(){
       vec3 col;
       vec4 tr = uGlitchOn > .5 ? texture(uTrail, vUv) : vec4(0.);
@@ -1231,14 +1254,15 @@ const screenShader = new THREE.ShaderMaterial({
         // stronger trail = bigger blocks; sampling snapped to the block centre
         vec2 res = mix(vec2(256., 108.), vec2(48., 20.), t);
         vec2 uv = (floor(vUv * res) + .5) / res;
+        // tint intensity per block: trail read at the snapped block centre, so colour edges stay crisp
+        float tc = clamp(texture(uTrail, uv).r * (.75 + .5 * hash12(floor(uv * uTrailRes) + floor(uTime * 12.) * 17.)), 0., 1.) * uHover;
         // row jitter (12 Hz) in the strong blocks
         uv.x += (hash12(vec2(floor(vUv.y * res.y), floor(uTime * 12.))) - .5) * .01 * t;
         // horizontal smear: drag along the motion, 3 taps averaged into a streak
         float off = tr.g * uSmear * t;
         uv.x -= off;
         col = (source(uv) + source(uv + vec2(off * .5, 0.)) + source(uv + vec2(off, 0.))) / 3.;
-        if (t > .6) col = mix(col, uCore, .9);          // bright core of the streak
-        else if (t > .25) col = mix(col, uEdge, .5);    // edge band
+        col = glitchTint(col, tc);   // mixed over the image, no additive, no glow
       } else col = source(vUv);
       gl_FragColor = vec4(min(col, vec3(1.)), 1.);
     }`,
@@ -1246,30 +1270,6 @@ const screenShader = new THREE.ShaderMaterial({
 });
 screenScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), screenShader));
 
-/** Idle hint: centred text on a transparent 21:9 canvas, alpha = hintOpacity. flipY false like every screen source. */
-function buildScreenHint() {
-  const M_ = CONFIG.monitor;
-  if (!M_.idleHint) return;
-  const cv = document.createElement('canvas');
-  cv.width = 1024; cv.height = Math.round(1024 / SCREEN_ASPECT);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.flipY = false;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const draw = () => {
-    const g = cv.getContext('2d'), ui = getComputedStyle(document.documentElement).getPropertyValue('--ui').trim() || 'monospace';
-    g.clearRect(0, 0, cv.width, cv.height);
-    g.font = `400 26px ${ui}`;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = `rgba(255,255,255,${M_.hintOpacity})`;
-    const txt = M_.hintText.split('').join(String.fromCharCode(8202));   // hair spaces: wide tracking like the UI labels
-    g.fillText(txt, cv.width / 2, cv.height / 2);
-    tex.needsUpdate = true;
-  };
-  draw();
-  document.fonts?.load('400 26px "IBM Plex Mono"').then(draw).catch(() => {});
-  screenShader.uniforms.uHint.value = tex;
-}
-buildScreenHint();
 
 screenRT.texture.anisotropy = 8;   // raised to the GPU max once the renderer exists (setupModel)
 // The monitor shows the composited screen UNLIT and NOT tone mapped, so a screenshot reads 1:1 like the <img> in the
@@ -1443,37 +1443,9 @@ function screenDefault() {
 function showScreenDefault() {
   if (screenGlass) screenGlass.visible = !state.mobile;
   screenShader.uniforms.uKen.value = state.mobile && !state.reduced ? 1 : 0;
-  screenShader.uniforms.uHintOn.value = CONFIG.monitor.idleHint && !state.mobile ? 1 : 0;
   setScreenContent(screenDefault());
 }
 
-/* ---------- video (optional) ---------- */
-let video = null;
-async function setupVideo() {
-  if (LITE) return;   // mobile: the monitor always shows a project, never the idle video
-  try {
-    const r = await fetch(CONFIG.assets.video, { method: 'HEAD' });
-    const type = r.headers.get('content-type') || '';
-    if (!r.ok || !type.includes('video')) throw new Error(`HTTP ${r.status} ${type}`);
-  } catch (e) {
-    warn(`Optional "${CONFIG.assets.video}" not found (${e.message}). Screen uses the animated gradient shader instead.`);
-    return;
-  }
-  video = document.createElement('video');
-  Object.assign(video, { src: CONFIG.assets.video, muted: true, loop: true, playsInline: true, preload: 'auto' });
-  video.setAttribute('playsinline', '');
-  video.addEventListener('loadedmetadata', () => {
-    screenShader.uniforms.uVideoAspect.value = video.videoWidth / video.videoHeight || 16 / 9;
-  });
-  video.addEventListener('error', () => { warn('Idle video failed to decode, using gradient.'); screenShader.uniforms.uHasVideo.value = 0; video = null; });
-  const tex = new THREE.VideoTexture(video);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.flipY = false;
-  screenShader.uniforms.uVideo.value = tex;
-  screenShader.uniforms.uHasVideo.value = 1;
-}
-function playVideo() { video?.play().catch(() => {}); }
-function pauseVideo() { video?.pause(); }
 
 /* ---------- placeholder model (used if the GLB or a node is missing) ---------- */
 function placeholderPedestal() {
@@ -2054,7 +2026,6 @@ function setIntroState() {
   renderer.toneMappingExposure = CONFIG.introExposure;
   gsap.set(veil, { autoAlpha: 1 });
   screenState.power = 0;
-  pauseVideo();
   setScreenContent(null);
   showIntroLogo();
   gsap.set(hintWrap, { autoAlpha: 1 });
@@ -2085,7 +2056,6 @@ function runTransition() {
   tl.to(fx, { dof: 0, duration: D * 0.8, ease: 'power2.inOut' }, 0);
   tl.to(renderer, { toneMappingExposure: CONFIG.exposure, duration: 1.2, ease: 'power2.out' }, 0.05);
   tl.to(cam, { ...fin, duration: D, ease: 'power3.inOut' }, 0);
-  tl.call(playVideo, null, 0.9);
   tl.call(showScreenDefault, null, 0.9);
   tl.to(screenState, { power: 1, duration: 0.8, ease: 'power2.inOut' }, 0.95);
   // header is fully in by the time the logo lands in it (1.3s)
@@ -2105,7 +2075,6 @@ function showFinalState({ fade = true } = {}) {
   spin.angle = spin.front;
   Object.assign(cam, pose('final'));
   fx.dof = 0;
-  playVideo();
   dockLogoNow();
   gsap.set(hintWrap, { autoAlpha: 0 });
   const d = fade ? 0.6 : 0;
@@ -2118,7 +2087,7 @@ function showFinalState({ fade = true } = {}) {
   ring.live = true;
   cards.forEach((c, i) => {
     placeCard(c, layout.slots[i]);
-    if (!state.mobile) { setRingBack(c, layout.slots[i].back ?? 0); c.labelFront = (layout.slots[i].back ?? 0) < 0.25 ? 1 : 0; }
+    if (!state.mobile) { setRingBack(c, layout.slots[i].back ?? 0); c.labelFront = (layout.slots[i].back ?? 0) < 0.25 ? 1 : 0; c.ringVis = layout.slots[i].vis ?? 1; }
     gsap.fromTo(c, { vis: fade ? 0 : 1, labelVis: fade ? 0 : 1 }, { vis: 1, labelVis: 1, duration: d, delay: fade ? 0.1 * i : 0 });
     c.float = state.reduced ? 0 : 1;
   });
@@ -2148,10 +2117,11 @@ function makeCardMaterial(project) {
     uniforms: {
       uMap: { value: project._tex }, uTexAspect: { value: project._aspect }, uAspect: { value: CONFIG.cards.aspect },
       uRadius: { value: 0.06 }, uHover: { value: 0 }, uOpacity: { value: 0 }, uDim: { value: 1 }, uCut: { value: 0.004 },
+      uFog: { value: C(CONFIG.ring.backFog) }, uFogAmt: { value: 0 },
     },
     vertexShader: cardVert,
     fragmentShader: /* glsl */`
-      uniform sampler2D uMap; uniform float uTexAspect, uAspect, uRadius, uHover, uOpacity, uDim, uCut;
+      uniform sampler2D uMap; uniform float uTexAspect, uAspect, uRadius, uHover, uOpacity, uDim, uCut, uFogAmt; uniform vec3 uFog;
       varying vec2 vUv;
       ${sdf}
       void main(){
@@ -2165,6 +2135,7 @@ function makeCardMaterial(project) {
         float ring = 1. - smoothstep(aa * .5, aa * 1.5, abs(d + aa));             // ~1px hairline, antialiased
         col = mix(col, vec3(.95), ring * mix(.15, .6, uHover));                   // border 0.15 -> 0.6 white on hover
         col *= uDim;                                                              // ring: cards behind the podium
+        col = mix(col, uFog, uFogAmt);                                            // ...and fogged toward the backdrop
         // opaque body: depth-written, rounded corners by alpha-to-coverage (MSAA) with an alpha-test fallback.
         // uOpacity < 1 only during fades, when updateCards() switches the material to blended.
         float a = mask * uOpacity;
@@ -2230,7 +2201,7 @@ function buildCards() {
     labelsEl.appendChild(label);
 
     const card = { project: p, group, inner, mesh, shadow, mat, shMat, label, index: i, phase: i * 1.9 + 0.4,
-      vis: 0, labelVis: 0, labelFront: 1, ringBack: 0, hover: 0, float: 0, w: 0.5 };
+      vis: 0, labelVis: 0, labelFront: 1, ringBack: 0, ringVis: 1, hover: 0, float: 0, w: 0.5 };
     mesh.userData.card = card;
     cardMeshes.push(mesh);
     cards.push(card);
@@ -2277,9 +2248,16 @@ function computeLayout() {
     const hN = (ndcOnPlaneZ(c, 0, 1, cc.z).y - ndcOnPlaneZ(c, 0, -1, cc.z).y);  // visible height at card depth
     const maxH = (hN * 0.78) / cols;
     if (w / cc.aspect > maxH) { w = maxH * cc.aspect; }
-    const wNreal = (w / (b.x - a.x)) * wN;
-    const xN = monN + cc.gapFrac * 2 + wNreal / 2;
-    w = fitRing(c, ndcOnPlaneZ(c, xN, yN, cc.z), w);
+    const wNreal = (w / (b.x - a.x)) * wN, wBase = w;
+    // the edge arrows live in the side gutters: shrink the cards (inner edge stays by the monitor) until the front
+    // pair leaves CONFIG.ring.arrowGutter px on both sides
+    const need = CONFIG.ring.arrowGutter;
+    for (let it = 0, k = 1; ; it++, k *= 0.95) {
+      const xN = monN + cc.gapFrac * 2 + (wNreal * k) / 2;
+      w = fitRing(c, ndcOnPlaneZ(c, xN, yN, cc.z), wBase * k);
+      ringGeo.frontPx = frontCardBounds(c);
+      if (it >= 20 || (ringGeo.frontPx.l >= need && ringGeo.frontPx.r <= innerWidth - need)) break;
+    }
     ring.target = ringClamp(ring.target);
     if (!ringMoving()) ring.pos = ring.target;
     for (let i = 0; i < n; i++) slots.push(ringSlot(i, ring.target));
@@ -2332,7 +2310,7 @@ function flyOutCards() {
     resetCardToScreen(c);
     const s = layout.slots[i], at = order.indexOf(i) * 0.12;
     // back-slot cards are back cards from the first frame: dimmed, no label, not pickable
-    if (!state.mobile) { setRingBack(c, s.back ?? 0); c.labelFront = (s.back ?? 0) < 0.25 ? 1 : 0; }
+    if (!state.mobile) { setRingBack(c, s.back ?? 0); c.labelFront = (s.back ?? 0) < 0.25 ? 1 : 0; c.ringVis = s.vis ?? 1; }
     if (!state.mobile && (s.back ?? 0) >= 0.5) { flyOutBackCard(tl, c, i, at); return; }
     c.spawnFade = true;   // invisible on the screen surface, fades in as it comes off it (updateCards)
     tl.to(c, { vis: 1, duration: 0.25, ease: 'power1.out' }, at);
@@ -2400,7 +2378,7 @@ function guardBackCards() {
    axis (phi 0 = towards the camera), so at pos = k cards k and k+1 are the front pair. Arrow buttons and keys only move ring.target
    (nothing drags the ring); driveRing() springs pos to target and writes the transforms. */
 const ring = { pos: 0, vel: 0, target: 0, live: false, shown: -1 };
-const ringGeo = { slots: 4, step: Math.PI / 2, R: 1, y: 0, w: 0.5, bbFront: 0, cam: new THREE.Vector3(0, 0, 5), wrap: false, n: 0 };
+const ringGeo = { slots: 3, step: (Math.PI * 2) / 3, R: 1, y: 0, w: 0.5, bbFront: 0, cam: new THREE.Vector3(0, 0, 5), wrap: false, n: 0, backY: 0, backScale: 0.8 };
 const smooth01 = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 /** Ring radius / height / card size from the final camera: the front-right slot lands on the camera ray through the
  *  reference card (same screen position), and the card is scaled by distance so it keeps the same screen size. */
@@ -2414,7 +2392,43 @@ function fitRing(c, ref, w) {
   Object.assign(ringGeo, { slots: slotsN, step, R: Math.hypot(P.x, P.z), y: P.y, w: wR, wrap: n > 2, n,
     bbFront: Math.abs(Math.atan2(C.x - P.x, C.z - P.z)) });
   ringGeo.cam.copy(C);
+  fitBackSlot(c);
   return wR;
+}
+/** The 180deg slot: centred behind the monitor, raised so backShow of the card shows above the monitor's top edge.
+ *  If it would stick out at the sides (narrow viewports) it is scaled down; if its bottom would show under the screen
+ *  it is raised. Never shifted sideways. */
+function fitBackSlot(c) {
+  const G = ringGeo, RC = CONFIG.ring, C = c.position, zb = -G.R, A = CONFIG.cards.aspect;
+  const onBack = (y, z) => C.y + (y - C.y) * ((zb - C.z) / (z - C.z));   // camera ray through (0, y, z) -> plane z = zb
+  const zf = M.screenFrontZ, zr = zf - 0.08;                              // monitor front / rear top edges
+  const yTop = Math.max(onBack(M.monTop, zf), onBack(M.monTop, zr));
+  const yBot = Math.max(onBack(M.screenCenter.y - M.screenH / 2, zf), onBack(M.screenCenter.y - M.screenH / 2, zr));
+  // side fit: the card's half width in NDC must stay inside the monitor's (8% margin)
+  const ndcX = (x, y, z) => _fc.set(x, y, z).project(c).x;
+  let bs = RC.backScale;
+  const monX = ndcX(M.monHalfW, M.screenCenter.y, zf) - ndcX(0, M.screenCenter.y, zf);
+  const cardX = ndcX((G.w * bs) / 2, yTop, zb) - ndcX(0, yTop, zb);
+  if (cardX > monX * 0.92) bs *= (monX * 0.92) / cardX;
+  const hb = (G.w * bs) / A;
+  G.backScale = bs;
+  G.backY = Math.max(yTop + hb * RC.backShow - hb / 2, yBot + hb / 2 + 0.01);
+}
+/** Screen-space (px) horizontal extent of the two front slots, incl. hover lift/scale and pointer tilt margin. */
+const _fc = new THREE.Vector3();
+function frontCardBounds(c) {
+  const G = ringGeo, H = CONFIG.cards.hover, m = (H.scale || 1) * 1.04;
+  let l = Infinity, r = -Infinity;
+  for (const d of [0, 1]) {
+    const s = ringSlot(d, 0, {}), hw = (G.w * s.scale * m) / 2, hh = hw / CONFIG.cards.aspect;
+    const cs = Math.cos(s.rotY), sn = Math.sin(s.rotY);
+    for (const [x, y] of [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]]) {
+      _fc.set(s.pos.x + x * cs, s.pos.y + y, s.pos.z - x * sn).project(c);
+      const px = (_fc.x * 0.5 + 0.5) * innerWidth;
+      l = Math.min(l, px); r = Math.max(r, px);
+    }
+  }
+  return { l, r };
 }
 function ringLimits() { return ringGeo.wrap ? null : [0, Math.max(0, PROJECTS.length - 2)]; }
 function ringClamp(v) { const L = ringLimits(); return L ? Math.max(L[0], Math.min(L[1], Math.round(v))) : Math.round(v); }
@@ -2431,15 +2445,22 @@ function ringSlot(i, pos, out = {}) {
   const span = G.wrap && d > n - 2 ? (n - 2) + (d - (n - 2)) * (G.slots - n + 1) : d;
   const phi = span * G.step - G.step / 2;
   const x = G.R * Math.sin(phi), z = G.R * Math.cos(phi);
-  const back = smooth01((0.3 - Math.cos(phi)) / 0.6);
+  // back: 0 in a front slot .. 1 at 180deg, continuous in the angle (drives height, scale, dim, fog, label, picking)
+  const cf = Math.cos(G.step / 2);
+  const back = smooth01((cf - Math.cos(phi)) / (cf + 1));
+  // visibility: only the front pair and the slot exactly at 180deg; every other back slot (n > 3) fades out
+  const ap = Math.abs(Math.atan2(Math.sin(phi), Math.cos(phi)));
+  let vis = 1;
+  for (let k = 1; G.step / 2 + k * G.step < Math.PI - 1e-3; k++) vis = Math.min(vis, smooth01(Math.abs(ap - (G.step / 2 + k * G.step)) / (G.step * 0.5)));
   // billboard on Y + the side offset that makes the front pair exactly +-tiltDeg (as in the old layout)
   const bb = Math.atan2(G.cam.x - x, G.cam.z - z);
   const side = Math.max(-1, Math.min(1, x / (G.R * Math.sin(G.step / 2))));
-  out.pos = (out.pos || new THREE.Vector3()).set(x, G.y, z);
+  out.pos = (out.pos || new THREE.Vector3()).set(x, G.y + (G.backY - G.y) * back, z);
   out.rotY = bb - side * (CONFIG.cards.tiltDeg * DEG - G.bbFront);
   out.rotX = 0;
-  out.scale = 1 - (1 - RC.backScale) * back;
+  out.scale = 1 - (1 - G.backScale) * back;
   out.back = back;
+  out.vis = vis;
   return out;
 }
 function ringStep(dir) {
@@ -2470,14 +2491,16 @@ function applyRingSlot(c, sl) {
   g.rotation.set(0, sl.rotY, 0);
   g.scale.setScalar(sl.scale);
   setRingBack(c, sl.back);
+  c.ringVis = sl.vis;
 }
 function setRingBack(c, back) {
   c.ringBack = back;
   c.mat.uniforms.uDim.value = 1 - (1 - CONFIG.ring.backDim) * back;
+  c.mat.uniforms.uFogAmt.value = CONFIG.ring.backFogMix * back;   // distance fog toward the backdrop
 }
 /** Back to the plain card look (mobile layout / intro). */
 function resetRingLook() {
-  cards.forEach((c) => setRingBack(c, 0));
+  cards.forEach((c) => { setRingBack(c, 0); c.ringVis = 1; });
 }
 /* indicator "01 — 02 / 03" + dots (footer centre) and the edge arrows */
 const ringNav = $('#ring-nav'), ringCount = $('#ring-count'), ringDots = $('#ring-dots'), ringPrev = $('#ring-prev'), ringNext = $('#ring-next');
@@ -2504,7 +2527,11 @@ function placeRingArrows() {
   for (const el of [ringPrev, ringNext]) el.classList.toggle('on', on);
   if (!on) return;
   const y = (-_v.set(0, ringGeo.y, 0).project(camera).y * 0.5 + 0.5) * innerHeight;
-  ringPrev.style.transform = ringNext.style.transform = `translate3d(0, ${(y - 24).toFixed(1)}px, 0)`;
+  // centred in the side gutters, never over a card: max(32px, cardLeft - 40px), mirrored on the right
+  const F = ringGeo.frontPx || { l: 0, r: innerWidth };
+  const xl = Math.max(32, F.l - 40), xr = Math.min(innerWidth - 32, F.r + 40);
+  ringPrev.style.transform = `translate3d(${(xl - 24).toFixed(1)}px, ${(y - 24).toFixed(1)}px, 0)`;
+  ringNext.style.transform = `translate3d(${(xr - 24).toFixed(1)}px, ${(y - 24).toFixed(1)}px, 0)`;
 }
 
 /* ---------- mobile carousel driver ---------- */
@@ -2623,7 +2650,8 @@ function updateCards(dt, time) {
     c.inner.scale.setScalar(c.w * (1 + (H.scale - 1) * h));
     c.mat.uniforms.uHover.value = h;
     c.shMat.uniforms.uHover.value = h;
-    let op = c.vis * (state.mobile ? c.carAlpha ?? 1 : 1);
+    // desktop ring: back slots other than 180deg fade out (n > 3), by angle
+    let op = c.vis * (state.mobile ? c.carAlpha ?? 1 : c.ringVis ?? 1);
     // fly-out spawn: no grey box sitting on the screen; opacity follows the distance off the screen surface
     if (c.spawnFade) op *= smooth01((frontOfScreen(c.group.position) - 0.01) / 0.12);
     c.mat.uniforms.uOpacity.value = op;
@@ -2726,11 +2754,11 @@ const PROP_LAYOUT = {
   desktop: {
     grid:     { x: -0.8,  y: 0.7,   z: -3.0, size: 0.068 },   // top row: sized to fit between the 120px safe area and the cards
     cursor:   { x: -0.3,  y: 0.72,  z: -0.9, size: 0.075 },
-    browser:  { x: 0.08,  y: 0.72,  z: -2.6, size: 0.07 },
-    type:     { x: 0.5,   y: 0.72,  z: -1.3, size: 0.072 },
+    browser:  { x: 0.3,   y: 0.74,  z: -0.9, size: 0.07 },   // off the raised back card; near its depth so parallax can't slide them together
+    type:     { x: 0.5,   y: 0.72,  z: -0.9, size: 0.072 },
     bezier:   { x: -0.62, y: -0.52, z: 0.55, size: 0.12 },
-    swatches: { x: 0.6,   y: -0.48, z: 0.55, size: 0.12 },
-    nib:      { x: 0.87,  y: -0.78, z: 0.9,  size: 0.08 },
+    swatches: { x: 0.54,  y: -0.48, z: 0.55, size: 0.12 },
+    nib:      { x: 0.88,  y: -0.84, z: 0.6,  size: 0.08 },   // same depth as the swatches: no relative parallax
   },
   mobile: {   // 4 props around the monitor / podium (upper 55%), clear of the card below
     cursor:   { x: -0.8,  y: 0.7,   z: 0.25, size: 0.05 },
@@ -2900,6 +2928,7 @@ function layoutProps() {
   const set = state.mobile ? PROP_LAYOUT.mobile : PROP_LAYOUT.desktop;
   const c = poseCamera(pose('final'));
   const sa = propSafeArea(), W = innerWidth, H = innerHeight;
+  const boxes = [];
   props.forEach((p) => {
     const L = set[p.name];
     p.active = !!L;
@@ -2908,9 +2937,26 @@ function layoutProps() {
     if (state.stage === 3 && !state.busy && p.appear === 0) p.appear = 1;   // breakpoint switch in the final state
     // clamp the prop's screen box (approx. 0.65 x its height, incl. sway) into the safe area
     const half = L.size * H * 0.55;
-    let px = (L.x * 0.5 + 0.5) * W, py = (-L.y * 0.5 + 0.5) * H;
-    px = Math.min(Math.max(px, sa.left + half), sa.right - half);
-    py = Math.min(Math.max(py, sa.top + half), sa.bottom - half);
+    const px = (L.x * 0.5 + 0.5) * W, py = (-L.y * 0.5 + 0.5) * H;
+    // for the overlap pass: the model's own half extents (unit scale) in px, + 35% for its sway / rotation
+    const lb = propLocalHalf(p);
+    boxes.push({ p, L, half, hx: Math.max(half * 0.6, lb.x * L.size * H * 1.35), hy: Math.max(half * 0.6, lb.y * L.size * H * 1.35),
+      px: Math.min(Math.max(px, sa.left + half), sa.right - half), py: Math.min(Math.max(py, sa.top + half), sa.bottom - half) });
+  });
+  // desktop: the raised back-slot card (above the monitor) is a fixed obstacle for the props
+  if (!state.mobile && ringGeo.n > 2) {
+    const G = ringGeo, hw = (G.w * G.backScale) / 2, hh = hw / CONFIG.cards.aspect;
+    let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+    for (const [x, y] of [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]]) {
+      _fc.set(x, G.backY + y, -G.R).project(c);
+      const X = (_fc.x * 0.5 + 0.5) * W, Y = (-_fc.y * 0.5 + 0.5) * H;
+      l = Math.min(l, X); r = Math.max(r, X); t = Math.min(t, Y); b = Math.max(b, Y);
+    }
+    boxes.push({ fixed: true, half: Math.max(r - l, b - t) / 2, hx: (r - l) / 2, hy: (b - t) / 2, px: (l + r) / 2, py: (t + b) / 2 });
+  }
+  separatePropBoxes(boxes, sa);
+  for (let k = boxes.length - 1; k >= 0; k--) if (boxes[k].fixed) boxes.splice(k, 1);
+  boxes.forEach(({ p, L, px, py }) => {
     const nx = (px / W) * 2 - 1, ny = -((py / H) * 2 - 1);
     p.base.copy(ndcOnPlaneZ(c, nx, ny, L.z));
     const hVis = ndcOnPlaneZ(c, nx, 1, L.z).y - ndcOnPlaneZ(c, nx, -1, L.z).y;
@@ -2920,6 +2966,45 @@ function layoutProps() {
   });
 }
 
+/** Props are clamped into the safe area one by one, so on narrow viewports two can land on each other (the nib was
+ *  pushed into the card stack at 960px). Relax overlapping screen boxes apart (each moves by its share, smaller props
+ *  move more), re-clamping into the safe area every pass. */
+/** Half extents (x, y) of a prop's model at unit scale, measured once with its transform reset. */
+const _plb = new THREE.Box3();
+function propLocalHalf(p) {
+  if (p.localHalf) return p.localHalf;
+  const r = p.root, pos = r.position.clone(), rot = r.rotation.clone(), sc = r.scale.clone();
+  r.position.set(0, 0, 0); r.rotation.set(0, 0, 0); r.scale.setScalar(1);
+  r.updateMatrixWorld(true);
+  _plb.setFromObject(r);
+  r.position.copy(pos); r.rotation.copy(rot); r.scale.copy(sc); r.updateMatrixWorld(true);
+  const s = _plb.getSize(new THREE.Vector3());
+  p.localHalf = _plb.isEmpty() ? { x: 0.5, y: 0.5 } : { x: s.x / 2, y: s.y / 2 };
+  return p.localHalf;
+}
+function separatePropBoxes(boxes, sa) {
+  const gap = 24;   // covers the mouse parallax (props at different depths shift by different amounts)
+  for (let it = 0; it < 24; it++) {
+    let moved = false;
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j];
+      const dx = b.px - a.px, dy = b.py - a.py;
+      const ox = a.hx + b.hx + gap - Math.abs(dx), oy = a.hy + b.hy + gap - Math.abs(dy);
+      if (ox <= 0 || oy <= 0) continue;
+      moved = true;
+      let wa = b.half / (a.half + b.half), wb = 1 - wa;   // the smaller box takes the larger share
+      if (a.fixed) { wa = 0; wb = 1; } else if (b.fixed) { wa = 1; wb = 0; }   // obstacles never move
+      if (ox < oy) { const s = Math.sign(dx) || 1; a.px -= s * ox * wa; b.px += s * ox * wb; }
+      else { const s = Math.sign(dy) || 1; a.py -= s * oy * wa; b.py += s * oy * wb; }
+    }
+    for (const b of boxes) {
+      if (b.fixed) continue;
+      b.px = Math.min(Math.max(b.px, sa.left + b.hx), sa.right - b.hx);   // same box as the overlap test
+      b.py = Math.min(Math.max(b.py, sa.top + b.hy), sa.bottom - b.hy);
+    }
+    if (!moved) break;
+  }
+}
 /** Desktop ring: cards sweep an annulus around the podium axis (radius R +- w/2, height y +- h/2). A prop inside that
  *  volume is dropped below it (if the floor leaves room) or pushed radially outward, so no ring angle
  *  can intersect it. Includes the prop's own half size, its bob and a margin. */
@@ -2934,7 +3019,8 @@ function keepPropOffRing(p) {
   const before = p.base.clone();
   // below the ring with room above the floor: drop under it; otherwise push it outward (keeps its height, so it
   // never climbs into the header)
-  if (p.base.y < G.y && G.y - hh - half > M.floorY + half) p.base.y = G.y - hh - half;
+  // (floor margin 0.6 x half: a floating prop may hang a little lower; pushing outward can leave the screen)
+  if (p.base.y < G.y && G.y - hh - half > M.floorY + half * 0.6) p.base.y = Math.min(p.base.y, G.y - hh - half);
   else { const k = (G.R + hw + half) / Math.max(r, 1e-3); p.base.x *= k; p.base.z *= k; }
   if (DEBUG) info(`Prop "${p.name}" moved off the card ring: (${before.toArray().map((v) => v.toFixed(2))}) -> (${p.base.toArray().map((v) => v.toFixed(2))}).`);
 }
@@ -3807,6 +3893,7 @@ function tick(now = performance.now()) {
   updateGlitch(dt);
   if (screenState.power > 0.001) {
     screenShader.uniforms.uTime.value = elapsed;
+    if (!state.reduced) screenShader.uniforms.uIdleTime.value += dt * CONFIG.monitor.idle.speed;   // reduced motion: static frame
     renderer.setRenderTarget(screenRT);
     renderer.render(screenScene, screenCam);
     renderer.setRenderTarget(null);
@@ -3826,6 +3913,14 @@ function tick(now = performance.now()) {
 
 // layout mode the scene was last laid out for: a switch during the Stage 2 flight (busy) is applied when it lands
 let appliedMobile = state.mobile, resizePending = false;
+/** CONFIG.ui.bottomFade -> the overlay's CSS variables (height switches with the layout mode). */
+function applyBottomFade() {
+  const B = CONFIG.ui.bottomFade, el = $('#bottom-fade');
+  if (!el) return;
+  el.style.setProperty('--bf-h', state.mobile ? B.mobileHeight : B.height);
+  el.style.setProperty('--bf-bg', `linear-gradient(to top, ${B.stops.map(([a, p]) => `rgba(0,0,0,${a}) ${p}%`).join(', ')})`);
+}
+applyBottomFade();
 function onResize() {
   const w = innerWidth, h = innerHeight;
   DPR = Math.min(window.devicePixelRatio || 1, dprCap());
@@ -3842,6 +3937,7 @@ function onResize() {
   logoCam.aspect = w / h;
   logoCam.updateProjectionMatrix();
   state.mobile = isMobileMode();
+  applyBottomFade();
   applyQuality();
   if (state.stage === 0 || state.busy) { resizePending = state.busy; return; }
   resizePending = false;
@@ -3870,8 +3966,8 @@ function setRendering() {
   const on = state.stage > 0 && !document.hidden && !state.modalCovering;
   if (on === rendering) return;
   rendering = on;
-  if (on) { clock.getDelta(); perf.t0 = 0; renderer.setAnimationLoop(tick); if (screenState.power > 0) playVideo(); }
-  else { renderer.setAnimationLoop(null); pauseVideo(); }
+  if (on) { clock.getDelta(); perf.t0 = 0; renderer.setAnimationLoop(tick); }
+  else { renderer.setAnimationLoop(null); }
 }
 document.addEventListener('visibilitychange', setRendering);
 
@@ -4041,13 +4137,12 @@ async function boot() {
   perfMark('warmup-done');
   clock.getDelta();
   setRendering();
-  // background, while Stage 1 plays: card font redraw, monitor screenshots, the optional idle video
+  // background, while Stage 1 plays: card font redraw, monitor screenshots
   redrawCardsWithFont();
   loadScreensInBackground().catch((e) => warn(`Screens: ${e.message || e}`));
-  setupVideo().catch(() => {});
   info(LITE ? `Quality: LITE (direct render, native MSAA, no shadow maps / post), DPR ${DPR}, dust ${CONFIG.lite.dust}.` : `Quality: MSAA x${msaaSamples()}, SMAA ${fx.smaa ? 'on' : 'off'}, AO ${fx.ao ? 'on' : 'off'}, DOF ${fx.bokeh ? 'on' : 'off'}, reflection ${fx.reflection ? 'on' : 'off'}, DPR ${DPR}${IS_FIREFOX ? ' (Firefox cap 1.5)' : ''}.`);
   info(`Mode: layout ${state.mobile ? 'MOBILE' : 'desktop'}, pipeline ${LITE ? 'LITE' : 'full'}.`);
-  if (DEBUG) window.__pf = { glitch, setScreenContent, PROJECTS, frontOfScreen, screenShader, buildScreenHint, onResize, ring, ringGeo, THREE, scene, camera, renderer, composer, aoPass, bokehPass, smaaPass, fx, cam, props, dust, key, perf, CONFIG, state, cards, M, fallbacks, pose,
+  if (DEBUG) window.__pf = { glitch, setScreenContent, PROJECTS, frontOfScreen, screenShader, onResize, ring, ringGeo, THREE, scene, camera, renderer, composer, aoPass, bokehPass, smaaPass, fx, cam, props, dust, key, perf, CONFIG, state, cards, M, fallbacks, pose,
     logo, logoR, logoScene, logoCam, echoExpand, echoCollapse, renderLogo, cyc, cycUniforms, mirror, rot, pedestal, monitor, LITE, liteDPR, act, carousel, setScreenContent, screenState, setDPR };
 
   progress.done = true;
