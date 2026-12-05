@@ -503,6 +503,8 @@ const CONFIG = {
   introExposure: 0.55,
   envIntensity: 0.4,
   screenMax: 0.85,
+  // desktop monitor: idle gradient until a card is hovered. idleHint: faint "HOVER A PROJECT" over the idle screen
+  monitor: { idleHint: false, hintText: 'HOVER A PROJECT', hintOpacity: 0.35 },
   lights: { key: 26, rim: 9, rimReach: 4, hemi: 0.35, screen: 1.0 },
   shadow: { mapDesktop: 4096, mapMobile: 2048, radius: 6, bias: -0.0005, normalBias: 0.02 },
   contactRing: { opacity: 0.25, shadow: 0.55 },
@@ -1125,13 +1127,14 @@ const screenShader = new THREE.ShaderMaterial({
     uPrevIdle: { value: 1 }, uCurIdle: { value: 1 },
     uVideo: { value: white1 }, uHasVideo: { value: 0 }, uVideoAspect: { value: 16 / 9 },
     uScreenAspect: { value: SCREEN_ASPECT },
-    uKen: { value: 0 },   // mobile layout: slow vertical pan of the screenshot (+-4% over 8 s)
+    uKen: { value: 0 },
+    uHint: { value: white1 }, uHintOn: { value: 0 },   // CONFIG.monitor.idleHint: text over the idle source only   // mobile layout: slow vertical pan of the screenshot (+-4% over 8 s)
     uBrand: { value: C('#242426') }, uDeep: { value: C('#050505') }, uLight: { value: C('#4a4a4c') },   // monochrome idle: black <-> dark grey
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
   fragmentShader: /* glsl */`
-    uniform float uTime, uMix, uPrevIdle, uCurIdle, uHasVideo, uVideoAspect, uScreenAspect, uKen;
-    uniform sampler2D uPrev, uCur, uVideo;
+    uniform float uTime, uMix, uPrevIdle, uCurIdle, uHasVideo, uVideoAspect, uScreenAspect, uKen, uHintOn;
+    uniform sampler2D uPrev, uCur, uVideo, uHint;
     uniform vec3 uBrand, uDeep, uLight;
     varying vec2 vUv;
     vec2 coverUv(vec2 uv, float ta){
@@ -1157,11 +1160,41 @@ const screenShader = new THREE.ShaderMaterial({
       vec2 su = mix(vUv, (vUv - .5) / 1.09 + .5 + vec2(0., .04 * sin(uTime * 6.2831853 / 8.)), uKen);
       vec3 a = uPrevIdle > .5 ? idle(vUv) : texture(uPrev, su).rgb;
       vec3 b = uCurIdle  > .5 ? idle(vUv) : texture(uCur,  su).rgb;
-      gl_FragColor = vec4(min(mix(a, b, uMix), vec3(1.)), 1.);
+      vec3 col = mix(a, b, uMix);
+      if (uHintOn > .5) {   // weighted by how much of the mix is idle, slow pulse
+        float idleW = mix(uPrevIdle, uCurIdle, uMix);
+        col = mix(col, vec3(1.), texture(uHint, vUv).a * idleW * (.8 + .2 * sin(uTime * 1.8)));
+      }
+      gl_FragColor = vec4(min(col, vec3(1.)), 1.);
     }`,
   depthTest: false, depthWrite: false,
 });
 screenScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), screenShader));
+
+/** Idle hint: centred text on a transparent 21:9 canvas, alpha = hintOpacity. flipY false like every screen source. */
+function buildScreenHint() {
+  const M_ = CONFIG.monitor;
+  if (!M_.idleHint) return;
+  const cv = document.createElement('canvas');
+  cv.width = 1024; cv.height = Math.round(1024 / SCREEN_ASPECT);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.flipY = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const draw = () => {
+    const g = cv.getContext('2d'), ui = getComputedStyle(document.documentElement).getPropertyValue('--ui').trim() || 'monospace';
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.font = `400 26px ${ui}`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = `rgba(255,255,255,${M_.hintOpacity})`;
+    const txt = M_.hintText.split('').join(String.fromCharCode(8202));   // hair spaces: wide tracking like the UI labels
+    g.fillText(txt, cv.width / 2, cv.height / 2);
+    tex.needsUpdate = true;
+  };
+  draw();
+  document.fonts?.load('400 26px "IBM Plex Mono"').then(draw).catch(() => {});
+  screenShader.uniforms.uHint.value = tex;
+}
+buildScreenHint();
 
 screenRT.texture.anisotropy = 8;   // raised to the GPU max once the renderer exists (setupModel)
 // map + emissiveMap = the composited screen. Emission carries the image; the faint albedo (scaled by power in tick)
@@ -1209,28 +1242,15 @@ function screenBlend(pa, pb, f) {
   screenState.prev = a;
   screenState.current = pb;   // setScreenContent() treats current as what the mix heads to
 }
-/** What the monitor shows when nothing is hovered: the active card (mobile), else a project that auto-cycles every 5 s. */
-const screenAuto = { i: 0, call: null };
+/** What the monitor shows when nothing is hovered: the active card (mobile), else the idle gradient (desktop). */
 function screenDefault() {
-  if (state.stage < 2) return null;
-  return PROJECTS[state.mobile ? carousel.index : screenAuto.i] || null;
-}
-function armScreenCycle() {
-  screenAuto.call?.kill();
-  screenAuto.call = null;
-  if (state.mobile || PROJECTS.length < 2) return;
-  screenAuto.call = gsap.delayedCall(5, () => {
-    if (state.stage === 3 && !state.hovered && !state.modalProject && !state.mobile) {
-      screenAuto.i = (screenAuto.i + 1) % PROJECTS.length;
-      setScreenContent(PROJECTS[screenAuto.i]);
-    }
-    armScreenCycle();
-  });
+  if (state.stage < 2 || !state.mobile) return null;
+  return PROJECTS[carousel.index] || null;
 }
 function showScreenDefault() {
   screenShader.uniforms.uKen.value = state.mobile && !state.reduced ? 1 : 0;
+  screenShader.uniforms.uHintOn.value = CONFIG.monitor.idleHint && !state.mobile ? 1 : 0;
   setScreenContent(screenDefault());
-  armScreenCycle();
 }
 
 /* ---------- video (optional) ---------- */
@@ -1836,7 +1856,6 @@ function setIntroState() {
   gsap.set(veil, { autoAlpha: 1 });
   screenState.power = 0;
   pauseVideo();
-  screenAuto.call?.kill();
   setScreenContent(null);
   showIntroLogo();
   gsap.set(hintWrap, { autoAlpha: 1 });
@@ -1857,7 +1876,7 @@ function runTransition() {
   const D = CONFIG.camera.transition;
   const fin = pose('final');
   layout = computeLayout();
-  const tl = gsap.timeline({ onComplete: () => { state.busy = false; } });
+  const tl = gsap.timeline({ onComplete: () => { state.busy = false; if (resizePending) onResize(); } });
   tl.to(hintWrap, { autoAlpha: 0, duration: 0.35, ease: 'power1.out' }, 0);
   tl.add(flyLogoToHeader(1.3), 0);
   tl.add(settleTween(D), 0);
@@ -2790,7 +2809,7 @@ function setHovered(card) {
   canvas.classList.toggle('is-hover', !!card);
   cursorLabel.classList.toggle('on', !!card && !state.coarse && pointer.inside);
   if (card) setScreenContent(card.project);
-  else showScreenDefault();   // hover ended: back to the active / auto-cycled project, timer restarts
+  else showScreenDefault();   // hover ended: back to the idle gradient (desktop) / the active card (mobile)
 }
 function updateHover() {
   if (!interactive()) { setPropHover(null); setRotHover(false); if (state.hovered && !document.activeElement?.classList.contains('card-label')) setHovered(null); return; }
@@ -3383,6 +3402,8 @@ function tick(now = performance.now()) {
   if (!state.coarse) updateCursorLabel();
 }
 
+// layout mode the scene was last laid out for: a switch during the Stage 2 flight (busy) is applied when it lands
+let appliedMobile = state.mobile, resizePending = false;
 function onResize() {
   const w = innerWidth, h = innerHeight;
   DPR = Math.min(window.devicePixelRatio || 1, dprCap());
@@ -3398,10 +3419,12 @@ function onResize() {
   logoR.setSize(w, h, false);
   logoCam.aspect = w / h;
   logoCam.updateProjectionMatrix();
-  const wasMobile = state.mobile;
   state.mobile = isMobileMode();
   applyQuality();
-  if (state.stage === 0 || state.busy) return;
+  if (state.stage === 0 || state.busy) { resizePending = state.busy; return; }
+  resizePending = false;
+  const wasMobile = appliedMobile;
+  appliedMobile = state.mobile;
   if (state.stage === 1) { Object.assign(cam, pose('intro')); centerLogoPose(); }
   cards.forEach((c) => { c.labelH = 0; });
   if (wasMobile !== state.mobile) stopCarousel();
@@ -3409,11 +3432,12 @@ function onResize() {
     Object.assign(cam, pose('final'));
     layout = computeLayout();
     cards.forEach((c, i) => placeCard(c, layout.slots[i]));
-    if (wasMobile !== state.mobile) showScreenDefault();
+    if (wasMobile !== state.mobile) { setHovered(null); showScreenDefault(); }
   }
   if (wasMobile !== state.mobile) info(`Layout switched to ${state.mobile ? 'mobile (stacked, AO/DOF off)' : 'desktop'}.`);
 }
 addEventListener('resize', onResize);
+addEventListener('orientationchange', () => setTimeout(onResize, 150));   // iOS can report the old size in the first resize
 mqCoarse.addEventListener?.('change', (e) => { state.coarse = e.matches; updateHintText(); onResize(); });
 mqReduced.addEventListener?.('change', (e) => { state.reduced = e.matches; applyQuality(); });
 
@@ -3583,7 +3607,7 @@ async function boot() {
   setupVideo().catch(() => {});
   info(LITE ? `Quality: LITE (direct render, native MSAA, no shadow maps / post), DPR ${DPR}, dust ${CONFIG.lite.dust}.` : `Quality: MSAA x${msaaSamples()}, SMAA ${fx.smaa ? 'on' : 'off'}, AO ${fx.ao ? 'on' : 'off'}, DOF ${fx.bokeh ? 'on' : 'off'}, reflection ${fx.reflection ? 'on' : 'off'}, DPR ${DPR}${IS_FIREFOX ? ' (Firefox cap 1.5)' : ''}.`);
   info(`Mode: layout ${state.mobile ? 'MOBILE' : 'desktop'}, pipeline ${LITE ? 'LITE' : 'full'}.`);
-  if (DEBUG) window.__pf = { screenShader, THREE, scene, camera, renderer, composer, aoPass, bokehPass, smaaPass, fx, cam, props, dust, key, perf, CONFIG, state, cards, M, fallbacks, pose,
+  if (DEBUG) window.__pf = { screenShader, buildScreenHint, onResize, THREE, scene, camera, renderer, composer, aoPass, bokehPass, smaaPass, fx, cam, props, dust, key, perf, CONFIG, state, cards, M, fallbacks, pose,
     logo, logoR, logoScene, logoCam, echoExpand, echoCollapse, renderLogo, cyc, cycUniforms, mirror, rot, pedestal, monitor, LITE, liteDPR, act, carousel, setScreenContent, screenState, setDPR };
 
   progress.done = true;
